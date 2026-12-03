@@ -13,11 +13,11 @@ class HistoryScreen extends StatelessWidget {
         const routes = ['/', '/library', '/history', '/profile'];
         context.go(routes[i]);
       }),
-      body: SafeArea(
+      body: const SafeArea(
         bottom: false,
-        child: const Column(
+        child: Column(
           children: [
-            const Padding(
+            Padding(
               padding: EdgeInsets.fromLTRB(22, 18, 22, 0),
               child: Align(
                 alignment: Alignment.centerLeft,
