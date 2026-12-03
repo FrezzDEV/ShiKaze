@@ -11,11 +11,38 @@ final appRouterProvider = Provider<GoRouter>((ref) {
   return GoRouter(
     initialLocation: '/',
     routes: [
-      GoRoute(path: '/', builder: (context, state) => const HomeScreen()),
-      GoRoute(path: '/library', builder: (context, state) => const LibraryScreen()),
-      GoRoute(path: '/history', builder: (context, state) => const HistoryScreen()),
-      GoRoute(path: '/profile', builder: (context, state) => const ProfileScreen()),
-      GoRoute(path: '/reader', builder: (context, state) => const ReaderScreen()),
+      GoRoute(
+        path: '/',
+        pageBuilder: (context, state) => NoTransitionPage(
+          key: state.pageKey,
+          child: const HomeScreen(),
+        ),
+      ),
+      GoRoute(
+        path: '/library',
+        pageBuilder: (context, state) => NoTransitionPage(
+          key: state.pageKey,
+          child: const LibraryScreen(),
+        ),
+      ),
+      GoRoute(
+        path: '/history',
+        pageBuilder: (context, state) => NoTransitionPage(
+          key: state.pageKey,
+          child: const HistoryScreen(),
+        ),
+      ),
+      GoRoute(
+        path: '/profile',
+        pageBuilder: (context, state) => NoTransitionPage(
+          key: state.pageKey,
+          child: const ProfileScreen(),
+        ),
+      ),
+      GoRoute(
+        path: '/reader',
+        builder: (context, state) => const ReaderScreen(),
+      ),
     ],
   );
 });
