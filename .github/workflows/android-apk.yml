@@ -9,11 +9,11 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build-apk:
-    name: Build Android APK
+    name: Build and publish Android APK
     runs-on: ubuntu-latest
 
     steps:
@@ -56,10 +56,12 @@ jobs:
         working-directory: apps/mobile
         run: flutter build apk --release
 
-      - name: Upload APK
-        uses: actions/upload-artifact@v5
+      - name: Publish APK to GitHub Releases
+        uses: softprops/action-gh-release@v2
         with:
-          name: ShiKaze-Android-APK
-          path: apps/mobile/build/app/outputs/flutter-apk/app-release.apk
-          if-no-files-found: error
-          retention-days: 30
+          tag_name: android-build-${{ github.run_number }}
+          name: ShiKaze Android build #${{ github.run_number }}
+          target_commitish: ${{ github.sha }}
+          files: apps/mobile/build/app/outputs/flutter-apk/app-release.apk
+          fail_on_unmatched_files: true
+          make_latest: true
