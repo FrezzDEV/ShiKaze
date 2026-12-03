@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class MangaArt extends StatelessWidget {
   const MangaArt({super.key, this.height = 160, this.radius = 16, this.label = '漫', this.dark = false});
