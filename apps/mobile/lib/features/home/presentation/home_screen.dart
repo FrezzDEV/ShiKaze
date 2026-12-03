@@ -31,101 +31,26 @@ class HomeScreen extends StatelessWidget {
                 ),
               ),
             ),
-            SliverPadding(
-              padding: const EdgeInsets.fromLTRB(14, 18, 14, 0),
-              sliver: SliverToBoxAdapter(child: _HeroBanner(onContinue: () => context.push('/reader'))),
-            ),
             const SliverPadding(
-              padding: EdgeInsets.fromLTRB(22, 22, 22, 0),
-              sliver: SliverToBoxAdapter(child: SectionHeader(title: 'Продолжить', action: 'Все')),
-            ),
-            SliverPadding(
-              padding: const EdgeInsets.fromLTRB(14, 10, 14, 0),
-              sliver: SliverToBoxAdapter(child: _ContinueCard(onTap: () => context.push('/reader'))),
-            ),
-            const SliverPadding(
-              padding: EdgeInsets.fromLTRB(22, 22, 22, 10),
+              padding: EdgeInsets.fromLTRB(22, 24, 22, 10),
               sliver: SliverToBoxAdapter(child: SectionHeader(title: 'Популярное', action: 'Смотреть все')),
             ),
             const SliverPadding(
               padding: EdgeInsets.symmetric(horizontal: 14),
               sliver: SliverToBoxAdapter(child: _PopularRow()),
             ),
+            const SliverPadding(
+              padding: EdgeInsets.fromLTRB(22, 26, 22, 10),
+              sliver: SliverToBoxAdapter(child: SectionHeader(title: 'Продолжить чтение', action: 'Все')),
+            ),
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(14, 0, 14, 0),
+              sliver: SliverToBoxAdapter(child: _ContinueCard(onTap: () => context.push('/reader'))),
+            ),
             const SliverToBoxAdapter(child: SizedBox(height: 22)),
           ],
         ),
       ),
-    );
-  }
-}
-
-class _HeroBanner extends StatelessWidget {
-  const _HeroBanner({required this.onContinue});
-  final VoidCallback onContinue;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      height: 235,
-      decoration: BoxDecoration(
-        color: const Color(0xFFEFE9DF),
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: const Color(0xFFE6E0D6)),
-      ),
-      child: Stack(
-        children: [
-          const Positioned.fill(child: MangaArt(height: 235, radius: 18, dark: false, label: '漫')),
-          Positioned.fill(
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(18),
-                gradient: LinearGradient(
-                  begin: Alignment.centerLeft,
-                  end: Alignment.centerRight,
-                  colors: [Colors.white.withValues(alpha: 0.96), Colors.white.withValues(alpha: 0.66), Colors.transparent],
-                  stops: const [0, 0.48, 1],
-                ),
-              ),
-            ),
-          ),
-          Positioned(
-            left: 18,
-            top: 22,
-            width: 220,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text('MANGA READER', style: TextStyle(fontSize: 11, letterSpacing: 0.5, color: Color(0xFF55514A))),
-                const SizedBox(height: 8),
-                const Text('Читай там,\nгде удобно.', style: TextStyle(fontSize: 27, height: 1.02, fontWeight: FontWeight.w800, letterSpacing: -0.8)),
-                const SizedBox(height: 12),
-                const Text('Продолжай чтение, открывай\nновые серии и сохраняй любимую\nмангу в одном месте.', style: TextStyle(fontSize: 12.5, height: 1.35, color: Color(0xFF68645D))),
-                const SizedBox(height: 17),
-                FilledButton.icon(
-                  onPressed: onContinue,
-                  style: FilledButton.styleFrom(backgroundColor: const Color(0xFF171717), foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10))),
-                  icon: const Icon(Icons.arrow_forward_rounded, size: 17),
-                  label: const Text('Продолжить чтение', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
-                ),
-              ],
-            ),
-          ),
-          const Positioned(right: 28, top: 65, child: _CircleMark()),
-        ],
-      ),
-    );
-  }
-}
-
-class _CircleMark extends StatelessWidget {
-  const _CircleMark();
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: 94,
-      height: 94,
-      decoration: const BoxDecoration(color: Color(0xFFF8F5EE), shape: BoxShape.circle),
-      child: const Center(child: Text('漫', style: TextStyle(fontSize: 42, fontWeight: FontWeight.w300))),
     );
   }
 }
