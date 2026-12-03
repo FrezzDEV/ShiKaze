@@ -136,12 +136,7 @@ class BottomBar extends StatelessWidget {
     return SafeArea(
       top: false,
       minimum: const EdgeInsets.fromLTRB(12, 6, 12, 10),
-      child: Container(
-        decoration: BoxDecoration(
-          color: Colors.white.withValues(alpha: 0.84),
-          borderRadius: BorderRadius.circular(24),
-          border: Border.all(color: const Color(0xFFE7E4DE)),
-        ),
+      child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 5),
         child: Row(
           children: [
@@ -149,8 +144,7 @@ class BottomBar extends StatelessWidget {
               Expanded(
                 child: GestureDetector(
                   onTap: () => onChanged(i),
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 180),
+                  child: Container(
                     padding: const EdgeInsets.symmetric(vertical: 8),
                     decoration: BoxDecoration(
                       color: index == i ? const Color(0xFFF1F0EC) : Colors.transparent,
