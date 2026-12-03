@@ -36,6 +36,10 @@ jobs:
             --org=dev.frezzdev \
             .
 
+      - name: Remove generated placeholder test
+        working-directory: apps/mobile
+        run: rm -f test/widget_test.dart
+
       - name: Install dependencies
         working-directory: apps/mobile
         run: flutter pub get
