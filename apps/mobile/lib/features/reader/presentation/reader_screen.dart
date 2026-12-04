@@ -186,15 +186,15 @@ class _ReaderScreenState extends State<ReaderScreen> {
         backgroundColor: Color(0xFF171717),
         body: SafeArea(
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 10),
+            padding: EdgeInsets.symmetric(horizontal: 10),
             child: Column(
               children: [
-                const SizedBox(height: 12),
-                Row(children: [const SkeletonBlock(width: 42, height: 42, radius: 14), const Spacer(), const SkeletonBlock(width: 42, height: 42, radius: 14)]),
-                const SizedBox(height: 14),
-                const Expanded(
-              child: SingleChildScrollView(child: ReaderPageSkeleton()),
-            ),
+                SizedBox(height: 12),
+                Row(children: [SkeletonBlock(width: 42, height: 42, radius: 14), Spacer(), SkeletonBlock(width: 42, height: 42, radius: 14)]),
+                SizedBox(height: 14),
+                Expanded(
+                  child: SingleChildScrollView(child: ReaderPageSkeleton()),
+                ),
               ],
             ),
           ),
