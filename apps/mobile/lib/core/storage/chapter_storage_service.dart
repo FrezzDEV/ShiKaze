@@ -96,6 +96,9 @@ class ChapterStorageService {
       throw ArgumentError.value(pages, 'pages', 'Chapter has no pages.');
     }
 
+    // Clears a saved folder URI if its Android permission has been revoked.
+    await getLocation();
+
     final safeId = _safeSegment(chapterId);
     final preferences = await SharedPreferences.getInstance();
     final customUri = Platform.isAndroid
