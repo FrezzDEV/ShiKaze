@@ -21,6 +21,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
   int _chapterIndex = _chapterCount - 1;
   bool _controlsVisible = true;
   bool _menuVisible = false;
+  late final PageController _pageController = PageController(initialPage: _chapterIndex);
 
   @override
   void initState() {
@@ -30,6 +31,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
 
   @override
   void dispose() {
+    _pageController.dispose();
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
     super.dispose();
   }
@@ -181,7 +183,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
 
   Widget _buildSwipeMode() {
     return PageView.builder(
-      controller: PageController(initialPage: _chapterIndex),
+      controller: _pageController,
       itemCount: _chapterCount,
       onPageChanged: (index) => setState(() => _chapterIndex = index),
       itemBuilder: (context, index) => SingleChildScrollView(
