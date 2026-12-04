@@ -46,6 +46,32 @@ void main() {
     });
   });
 
+  test('resolves API calls against the configured backend host', () async {
+    final dio = Dio();
+    Uri? requestedUri;
+    dio.interceptors.add(
+      InterceptorsWrapper(
+        onRequest: (options, handler) {
+          requestedUri = options.uri;
+          handler.reject(DioException(requestOptions: options));
+        },
+      ),
+    );
+    final client = MangaParserApi(
+      dio: dio,
+      baseUrl: 'https://parser.example.test',
+    );
+
+    await expectLater(
+      client.search(source: 'mangalib', query: 'Berserk'),
+      throwsA(isA<MangaParserException>()),
+    );
+
+    expect(requestedUri?.scheme, 'https');
+    expect(requestedUri?.host, 'parser.example.test');
+    expect(requestedUri?.path, '/api/search');
+  });
+
   test('rejects an empty parser API base URL before sending requests', () {
     final api = MangaParserApi(dio: Dio(), baseUrl: '');
 
