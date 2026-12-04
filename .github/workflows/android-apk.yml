@@ -32,9 +32,29 @@ jobs:
         run: |
           flutter create \
             --platforms=android \
-            --project-name=shikaze \
-            --org=dev.frezzdev \
+            --project-name=wqt \
+            --org=com.shikaze \
             .
+
+      - name: Set Android launcher name
+        working-directory: apps/mobile
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+
+          manifest = Path("android/app/src/main/AndroidManifest.xml")
+          content = manifest.read_text()
+          content, replacements = re.subn(
+              r'android:label="[^"]+"',
+              'android:label="ShiKaze"',
+              content,
+              count=1,
+          )
+          if replacements != 1:
+              raise SystemExit("Could not set Android application label")
+          manifest.write_text(content)
+          PY
 
       - name: Remove generated placeholder test
         working-directory: apps/mobile
