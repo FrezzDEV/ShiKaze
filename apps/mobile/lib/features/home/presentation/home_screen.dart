@@ -182,7 +182,7 @@ class _PopularRow extends StatelessWidget {
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         itemCount: items.length,
-        separatorBuilder: (_, __) => const SizedBox(width: 10),
+        separatorBuilder: (_, _) => const SizedBox(width: 10),
         itemBuilder: (context, index) {
           final manga = items[index];
           final cover = manga.coverPath;
@@ -206,7 +206,7 @@ class _PopularRow extends StatelessWidget {
                             fit: BoxFit.cover,
                             loadingBuilder: (context, child, progress) =>
                                 progress == null ? child : const SkeletonBlock(height: 190, radius: 11),
-                            errorBuilder: (_, __, ___) => const SkeletonBlock(height: 190, radius: 11),
+                            errorBuilder: (_, _, _) => const SkeletonBlock(height: 190, radius: 11),
                           ),
                   ),
                 ),
