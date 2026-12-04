@@ -138,37 +138,60 @@ class BottomBar extends StatelessWidget {
       minimum: const EdgeInsets.fromLTRB(12, 6, 12, 10),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 5),
-        child: Row(
-          children: [
-            for (var i = 0; i < items.length; i++)
-              Expanded(
-                child: GestureDetector(
-                  onTap: () => onChanged(i),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(vertical: 8),
-                    decoration: BoxDecoration(
-                      color: index == i ? const Color(0xFFF1F0EC) : Colors.transparent,
-                      borderRadius: BorderRadius.circular(18),
-                    ),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(items[i].$1, size: 22, color: index == i ? const Color(0xFF171717) : const Color(0xFF77736B)),
-                        const SizedBox(height: 3),
-                        Text(
-                          items[i].$2,
-                          style: TextStyle(
-                            fontSize: 10,
-                            color: index == i ? const Color(0xFF171717) : const Color(0xFF77736B),
-                            fontWeight: index == i ? FontWeight.w700 : FontWeight.w500,
-                          ),
-                        ),
-                      ],
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final itemWidth = constraints.maxWidth / items.length;
+            return Stack(
+              children: [
+                AnimatedPositioned(
+                  duration: const Duration(milliseconds: 280),
+                  curve: Curves.easeInOutCubic,
+                  left: itemWidth * index,
+                  top: 0,
+                  bottom: 0,
+                  width: itemWidth,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 3),
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFF1F0EC),
+                        borderRadius: BorderRadius.circular(18),
+                      ),
                     ),
                   ),
                 ),
-              ),
-          ],
+                Row(
+                  children: [
+                    for (var i = 0; i < items.length; i++)
+                      Expanded(
+                        child: GestureDetector(
+                          behavior: HitTestBehavior.opaque,
+                          onTap: () => onChanged(i),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 8),
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(items[i].$1, size: 22, color: index == i ? const Color(0xFF171717) : const Color(0xFF77736B)),
+                                const SizedBox(height: 3),
+                                Text(
+                                  items[i].$2,
+                                  style: TextStyle(
+                                    fontSize: 10,
+                                    color: index == i ? const Color(0xFF171717) : const Color(0xFF77736B),
+                                    fontWeight: index == i ? FontWeight.w700 : FontWeight.w500,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ],
+            );
+          },
         ),
       ),
     );
