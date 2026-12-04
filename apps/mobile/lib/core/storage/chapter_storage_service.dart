@@ -395,7 +395,7 @@ class ChapterStorageService {
     required String mangaId,
     required String chapterId,
   }) {
-    return _safeSegment('$source_${mangaId}_${chapterId}');
+    return _safeSegment('${source}_${mangaId}_$chapterId');
   }
 
   String _safeSegment(String value) {
