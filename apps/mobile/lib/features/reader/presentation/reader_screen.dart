@@ -184,7 +184,19 @@ class _ReaderScreenState extends State<ReaderScreen> {
     if (!_restored) {
       return const Scaffold(
         backgroundColor: Color(0xFF171717),
-        body: Center(child: CircularProgressIndicator(color: Colors.white70)),
+        body: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 10),
+            child: Column(
+              children: [
+                const SizedBox(height: 12),
+                Row(children: [const SkeletonBlock(width: 42, height: 42, radius: 14), const Spacer(), const SkeletonBlock(width: 42, height: 42, radius: 14)]),
+                const SizedBox(height: 14),
+                const Expanded(child: ReaderPageSkeleton()),
+              ],
+            ),
+          ),
+        ),
       );
     }
 
@@ -304,7 +316,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
       itemCount: _chapterCount,
       itemBuilder: (context, index) {
         final chapter = _firstChapter + index;
-        return _ChapterPages(chapter: chapter);
+        return const ReaderPageSkeleton();
       },
     );
   }
@@ -324,7 +336,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
         final controller = _controllerForChapter(index);
         return SingleChildScrollView(
           controller: controller,
-          child: _ChapterPages(chapter: _firstChapter + index),
+          child: const ReaderPageSkeleton(),
         );
       },
     );
@@ -363,54 +375,3 @@ class _ReaderScreenState extends State<ReaderScreen> {
   }
 }
 
-class _ChapterPages extends StatelessWidget {
-  const _ChapterPages({required this.chapter});
-
-  final int chapter;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      children: [
-        const SizedBox(height: 0),
-        Container(
-          margin: const EdgeInsets.symmetric(horizontal: 10),
-          height: 560,
-          decoration: BoxDecoration(border: Border.all(color: const Color(0xFF49433F))),
-          child: const MangaArt(height: 560, radius: 0, label: '呪', dark: true),
-        ),
-        Container(
-          height: 128,
-          margin: const EdgeInsets.symmetric(horizontal: 10),
-          padding: const EdgeInsets.all(16),
-          color: const Color(0xFFEDE5D8),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Container(height: 10, width: 165, decoration: BoxDecoration(color: const Color(0xFFC4B8A8), borderRadius: BorderRadius.circular(10))),
-              const SizedBox(height: 13),
-              Container(height: 9, width: 285, decoration: BoxDecoration(color: const Color(0xFFC4B8A8), borderRadius: BorderRadius.circular(10))),
-              const SizedBox(height: 13),
-              Container(height: 9, width: 230, decoration: BoxDecoration(color: const Color(0xFFC4B8A8), borderRadius: BorderRadius.circular(10))),
-              const SizedBox(height: 13),
-              Container(height: 9, width: 170, decoration: BoxDecoration(color: const Color(0xFFC4B8A8), borderRadius: BorderRadius.circular(10))),
-            ],
-          ),
-        ),
-        const SizedBox(height: 10),
-        Container(
-          margin: const EdgeInsets.symmetric(horizontal: 10),
-          height: 560,
-          child: const MangaArt(height: 560, radius: 0, label: '呪', dark: true),
-        ),
-        Container(
-          padding: const EdgeInsets.symmetric(vertical: 20),
-          child: Text(
-            'Chapter $chapter',
-            style: const TextStyle(color: Colors.white54, fontSize: 11),
-          ),
-        ),
-      ],
-    );
-  }
-}
