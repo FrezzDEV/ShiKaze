@@ -29,8 +29,6 @@ class ParserPageBytes {
 
 class MangaParserApi {
   MangaParserApi({
-    required Dio dio,
-    required String baseUrl,
     required this._dio,
     required String baseUrl,
   }) : _baseUri = _normalizeBaseUri(baseUrl);
