@@ -52,7 +52,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   children: [
                     const Text('ShiKaze', style: TextStyle(fontSize: 25, fontWeight: FontWeight.w800, letterSpacing: -0.7)),
                     const Spacer(),
-                    const RoundIconButton(icon: Icons.search_rounded),
+                    RoundIconButton(icon: Icons.search_rounded, onTap: () => context.push('/search')),
                     const SizedBox(width: 8),
                     RoundIconButton(icon: Icons.wb_sunny_outlined, onTap: () {}),
                   ],
