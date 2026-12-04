@@ -63,8 +63,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               padding: EdgeInsets.fromLTRB(22, 24, 22, 10),
               sliver: SliverToBoxAdapter(child: SectionHeader(title: 'Популярное', action: 'Смотреть все')),
             ),
-            const SliverPadding(
-              padding: EdgeInsets.symmetric(horizontal: 14),
+            SliverPadding(
+              padding: const EdgeInsets.symmetric(horizontal: 14),
               sliver: SliverToBoxAdapter(
                 child: popularAsync.when(
                   loading: () => const PopularRowSkeleton(),
