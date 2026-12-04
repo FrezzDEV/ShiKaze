@@ -15,31 +15,30 @@ class ReaderProgress {
 }
 
 class ReaderProgressStore {
-  static const _chapterKey = 'reader.chapterIndex';
-  static const _offsetKey = 'reader.scrollOffset';
-  static const _progressKey = 'reader.progress';
-  static const _modeKey = 'reader.mode';
+  static String _key(String scope, String name) =>
+      'reader.${Uri.encodeComponent(scope)}.$name';
 
-  static Future<ReaderProgress> load() async {
+  static Future<ReaderProgress> load({String scope = 'global'}) async {
     final prefs = await SharedPreferences.getInstance();
     return ReaderProgress(
-      chapterIndex: prefs.getInt(_chapterKey) ?? 0,
-      scrollOffset: prefs.getDouble(_offsetKey) ?? 0,
-      progress: prefs.getDouble(_progressKey) ?? 0,
-      mode: prefs.getString(_modeKey) ?? 'web',
+      chapterIndex: prefs.getInt(_key(scope, 'chapterIndex')) ?? 0,
+      scrollOffset: prefs.getDouble(_key(scope, 'scrollOffset')) ?? 0,
+      progress: prefs.getDouble(_key(scope, 'progress')) ?? 0,
+      mode: prefs.getString(_key(scope, 'mode')) ?? 'web',
     );
   }
 
   static Future<void> save({
+    String scope = 'global',
     required int chapterIndex,
     required double scrollOffset,
     required double progress,
     required String mode,
   }) async {
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setInt(_chapterKey, chapterIndex);
-    await prefs.setDouble(_offsetKey, scrollOffset);
-    await prefs.setDouble(_progressKey, progress.clamp(0.0, 1.0).toDouble());
-    await prefs.setString(_modeKey, mode);
+    await prefs.setInt(_key(scope, 'chapterIndex'), chapterIndex);
+    await prefs.setDouble(_key(scope, 'scrollOffset'), scrollOffset);
+    await prefs.setDouble(_key(scope, 'progress'), progress.clamp(0.0, 1.0).toDouble());
+    await prefs.setString(_key(scope, 'mode'), mode);
   }
 }
