@@ -5,6 +5,7 @@ import '../config/app_config.dart';
 import '../../features/manga/data/repositories/manga_repository_impl.dart';
 import '../../features/manga/domain/repositories/manga_repository.dart';
 import '../../core/network/api_client.dart';
+import '../../core/storage/chapter_storage_service.dart';
 
 final appConfigProvider = Provider<AppConfig>((ref) {
   return AppConfig.fromEnvironment();
@@ -21,4 +22,8 @@ final apiClientProvider = Provider<ApiClient>((ref) {
 
 final mangaRepositoryProvider = Provider<MangaRepository>((ref) {
   return MangaRepositoryImpl(ref.watch(apiClientProvider));
+});
+
+final chapterStorageProvider = Provider<ChapterStorageService>((ref) {
+  return ChapterStorageService();
 });
