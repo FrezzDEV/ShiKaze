@@ -28,6 +28,26 @@ class ChapterStorageLocation {
   final bool isCustom;
 }
 
+class SavedChapter {
+  const SavedChapter({
+    required this.chapterKey,
+    required this.title,
+    required this.files,
+    required this.metadata,
+    required this.location,
+    required this.isSaf,
+  });
+
+  final String chapterKey;
+  final String title;
+  final List<String> files;
+  final Map<String, dynamic> metadata;
+  final String location;
+  final bool isSaf;
+
+  int get pageCount => files.length;
+}
+
 class ChapterStorageService {
   ChapterStorageService({Saf? saf}) : _saf = saf ?? Saf();
 
@@ -36,20 +56,12 @@ class ChapterStorageService {
   final Saf _saf;
 
   Future<ChapterStorageLocation> getLocation() async {
-    final preferences = await SharedPreferences.getInstance();
-    final customUri = preferences.getString(_customDirectoryKey);
-
-    if (customUri != null && Platform.isAndroid) {
-      try {
-        await _saf.list(customUri);
-        return const ChapterStorageLocation(
-          displayPath: 'Папка, выбранная в системе Android',
-          isCustom: true,
-        );
-      } on Object {
-        // A folder may be deleted or its permission may be revoked.
-        await preferences.remove(_customDirectoryKey);
-      }
+    final customUri = await _activeCustomDirectoryUri();
+    if (customUri != null) {
+      return const ChapterStorageLocation(
+        displayPath: 'Папка, выбранная в системе Android',
+        isCustom: true,
+      );
     }
 
     final directory = await _defaultDownloadsDirectory();
@@ -69,7 +81,6 @@ class ChapterStorageService {
     final selectedDirectory = await _saf.pickDirectory();
     if (selectedDirectory == null) return false;
 
-    // Check that the selected URI is accessible before persisting it.
     await _saf.list(selectedDirectory.uri);
 
     final preferences = await SharedPreferences.getInstance();
@@ -107,74 +118,265 @@ class ChapterStorageService {
     required String title,
     required List<ChapterPageFile> pages,
     Map<String, Object?> metadata = const {},
+  }) {
+    return saveChapterStream(
+      chapterKey: chapterId,
+      title: title,
+      pages: Stream<ChapterPageFile>.fromIterable(pages),
+      expectedPageCount: pages.length,
+      metadata: metadata,
+    );
+  }
+
+  /// Writes every page as it arrives, so a whole chapter is never held in RAM.
+  /// The manifest is committed only after every page was written successfully.
+  Future<String> saveChapterStream({
+    required String chapterKey,
+    required String title,
+    required Stream<ChapterPageFile> pages,
+    required int expectedPageCount,
+    Map<String, Object?> metadata = const {},
+    void Function(int saved, int total)? onPageSaved,
   }) async {
-    if (pages.isEmpty) {
-      throw ArgumentError.value(pages, 'pages', 'Chapter has no pages.');
+    if (expectedPageCount < 1) {
+      throw ArgumentError.value(
+        expectedPageCount,
+        'expectedPageCount',
+        'A chapter must contain at least one page.',
+      );
     }
 
-    // Clears a saved folder URI if its Android permission has been revoked.
-    await getLocation();
-
-    final safeId = _safeSegment(chapterId);
-    final preferences = await SharedPreferences.getInstance();
-    final customUri = Platform.isAndroid
-        ? preferences.getString(_customDirectoryKey)
-        : null;
-
-    final manifest = <String, Object?>{
-      'id': chapterId,
-      'title': title,
-      'downloadedAt': DateTime.now().toUtc().toIso8601String(),
-      'pageCount': pages.length,
-      'files': [
-        for (var index = 0; index < pages.length; index++)
-          'page_${(index + 1).toString().padLeft(3, '0')}.${_safeExtension(pages[index].extension)}',
-      ],
-      'metadata': metadata,
-    };
+    final safeKey = _safeSegment(chapterKey);
+    final customUri = await _activeCustomDirectoryUri();
+    final String chapterLocation;
+    final bool isSaf;
 
     if (customUri != null) {
-      final chapterDirectory = await _saf.mkdirp(customUri, [safeId]);
-      for (var index = 0; index < pages.length; index++) {
-        final page = pages[index];
+      final previous = await _saf.child(customUri, [safeKey]);
+      if (previous != null) await _saf.delete(previous.uri);
+      final directory = await _saf.mkdirp(customUri, [safeKey]);
+      chapterLocation = directory.uri;
+      isSaf = true;
+    } else {
+      final root = await _defaultDownloadsDirectory();
+      final directory = Directory(
+        '${root.path}${Platform.pathSeparator}$safeKey',
+      );
+      if (await directory.exists()) {
+        await directory.delete(recursive: true);
+      }
+      await directory.create(recursive: true);
+      chapterLocation = directory.path;
+      isSaf = false;
+    }
+
+    final files = <String>[];
+    var savedCount = 0;
+    try {
+      await for (final page in pages) {
+        if (savedCount >= expectedPageCount) {
+          throw StateError('Parser returned more pages than expected.');
+        }
+        final extension = _safeExtension(page.extension);
         final fileName =
-            'page_${(index + 1).toString().padLeft(3, '0')}.${_safeExtension(page.extension)}';
-        await _saf.writeFileBytes(
-          chapterDirectory.uri,
-          fileName,
-          page.mimeType,
-          page.bytes,
+            'page_${(savedCount + 1).toString().padLeft(3, '0')}.$extension';
+
+        if (isSaf) {
+          await _saf.writeFileBytes(
+            chapterLocation,
+            fileName,
+            page.mimeType,
+            page.bytes,
+            overwrite: true,
+          );
+        } else {
+          await File(
+            '$chapterLocation${Platform.pathSeparator}$fileName',
+          ).writeAsBytes(page.bytes, flush: true);
+        }
+
+        files.add(fileName);
+        savedCount++;
+        onPageSaved?.call(savedCount, expectedPageCount);
+      }
+
+      if (savedCount != expectedPageCount) {
+        throw StateError(
+          'Downloaded $savedCount of $expectedPageCount chapter pages.',
         );
       }
-      await _saf.writeFileBytes(
-        chapterDirectory.uri,
-        'chapter.json',
-        'application/json',
-        Uint8List.fromList(utf8.encode(jsonEncode(manifest))),
+
+      final manifest = <String, Object?>{
+        'chapterKey': chapterKey,
+        'title': title,
+        'downloadedAt': DateTime.now().toUtc().toIso8601String(),
+        'pageCount': files.length,
+        'files': files,
+        'metadata': metadata,
+      };
+      final manifestBytes = Uint8List.fromList(
+        utf8.encode(jsonEncode(manifest)),
       );
-      return chapterDirectory.uri;
+
+      if (isSaf) {
+        await _saf.writeFileBytes(
+          chapterLocation,
+          'chapter.json',
+          'application/json',
+          manifestBytes,
+          overwrite: true,
+        );
+      } else {
+        await File(
+          '$chapterLocation${Platform.pathSeparator}chapter.json',
+        ).writeAsBytes(manifestBytes, flush: true);
+      }
+
+      return chapterLocation;
+    } on Object {
+      await _deleteChapterLocation(chapterLocation, isSaf);
+      rethrow;
+    }
+  }
+
+  Future<SavedChapter?> loadSavedChapter(String chapterKey) async {
+    final safeKey = _safeSegment(chapterKey);
+    final customUri = await _activeCustomDirectoryUri();
+    try {
+      if (customUri != null) {
+        final directory = await _saf.child(customUri, [safeKey]);
+        if (directory == null) return null;
+        final manifestFile = await _saf.child(
+          directory.uri,
+          ['chapter.json'],
+        );
+        if (manifestFile == null) return null;
+        final bytes = await _saf.readFileBytes(manifestFile.uri);
+        return _parseSavedChapter(
+          chapterKey,
+          utf8.decode(bytes),
+          directory.uri,
+          true,
+        );
+      }
+
+      final root = await _defaultDownloadsDirectory();
+      final directory = Directory(
+        '${root.path}${Platform.pathSeparator}$safeKey',
+      );
+      final manifestFile = File(
+        '${directory.path}${Platform.pathSeparator}chapter.json',
+      );
+      if (!await manifestFile.exists()) return null;
+      return _parseSavedChapter(
+        chapterKey,
+        await manifestFile.readAsString(),
+        directory.path,
+        false,
+      );
+    } on Object {
+      return null;
+    }
+  }
+
+  Future<Uint8List?> readSavedPage(
+    SavedChapter chapter,
+    int pageIndex,
+  ) async {
+    if (pageIndex < 0 || pageIndex >= chapter.files.length) return null;
+    final fileName = chapter.files[pageIndex];
+    try {
+      if (chapter.isSaf) {
+        final file = await _saf.child(chapter.location, [fileName]);
+        if (file == null) return null;
+        return _saf.readFileBytes(file.uri);
+      }
+      return File(
+        '${chapter.location}${Platform.pathSeparator}$fileName',
+      ).readAsBytes();
+    } on Object {
+      return null;
+    }
+  }
+
+  Future<bool> hasSavedChapter(String chapterKey) async {
+    return (await loadSavedChapter(chapterKey)) != null;
+  }
+
+  Future<void> removeSavedChapter(String chapterKey) async {
+    final safeKey = _safeSegment(chapterKey);
+    final customUri = await _activeCustomDirectoryUri();
+    if (customUri != null) {
+      final directory = await _saf.child(customUri, [safeKey]);
+      if (directory != null) await _saf.delete(directory.uri);
+      return;
     }
 
     final root = await _defaultDownloadsDirectory();
-    final chapterDirectory = Directory(
-      '${root.path}${Platform.pathSeparator}$safeId',
+    final directory = Directory(
+      '${root.path}${Platform.pathSeparator}$safeKey',
     );
-    await chapterDirectory.create(recursive: true);
+    if (await directory.exists()) await directory.delete(recursive: true);
+  }
 
-    for (var index = 0; index < pages.length; index++) {
-      final page = pages[index];
-      final fileName =
-          'page_${(index + 1).toString().padLeft(3, '0')}.${_safeExtension(page.extension)}';
-      await File(
-        '${chapterDirectory.path}${Platform.pathSeparator}$fileName',
-      ).writeAsBytes(page.bytes, flush: true);
+  SavedChapter? _parseSavedChapter(
+    String chapterKey,
+    String rawJson,
+    String location,
+    bool isSaf,
+  ) {
+    final json = jsonDecode(rawJson);
+    if (json is! Map) return null;
+    final files = (json['files'] as List<dynamic>?)
+            ?.map((item) => item.toString())
+            .toList(growable: false) ??
+        const <String>[];
+    if (files.isEmpty) return null;
+    final metadata = json['metadata'] is Map
+        ? Map<String, dynamic>.from(json['metadata'] as Map)
+        : <String, dynamic>{};
+    return SavedChapter(
+      chapterKey: chapterKey,
+      title: json['title']?.toString() ?? '',
+      files: files,
+      metadata: metadata,
+      location: location,
+      isSaf: isSaf,
+    );
+  }
+
+  Future<String?> _activeCustomDirectoryUri() async {
+    if (!Platform.isAndroid) return null;
+    final preferences = await SharedPreferences.getInstance();
+    final customUri = preferences.getString(_customDirectoryKey);
+    if (customUri == null) return null;
+    try {
+      await _saf.list(customUri);
+      return customUri;
+    } on Object {
+      await preferences.remove(_customDirectoryKey);
+      try {
+        await _saf.releasePersistedPermission(customUri);
+      } on Object {
+        // Permission may already be gone.
+      }
+      return null;
     }
+  }
 
-    await File(
-      '${chapterDirectory.path}${Platform.pathSeparator}chapter.json',
-    ).writeAsString(jsonEncode(manifest), flush: true);
-
-    return chapterDirectory.path;
+  Future<void> _deleteChapterLocation(String location, bool isSaf) async {
+    try {
+      if (isSaf) {
+        await _saf.delete(location);
+      } else {
+        final directory = Directory(location);
+        if (await directory.exists()) {
+          await directory.delete(recursive: true);
+        }
+      }
+    } on Object {
+      // Preserve the original download exception.
+    }
   }
 
   Future<Directory> _defaultDownloadsDirectory() async {
@@ -188,6 +390,14 @@ class ChapterStorageService {
     return downloads;
   }
 
+  String chapterKey({
+    required String source,
+    required String mangaId,
+    required String chapterId,
+  }) {
+    return _safeSegment('${source}_${mangaId}_${chapterId}');
+  }
+
   String _safeSegment(String value) {
     final safe = value.trim().replaceAll(RegExp(r'[^A-Za-z0-9._-]'), '_');
     final normalized = safe.replaceAll(RegExp(r'\.{2,}'), '_');
@@ -196,7 +406,7 @@ class ChapterStorageService {
     }
     return normalized.substring(
       0,
-      normalized.length > 80 ? 80 : normalized.length,
+      normalized.length > 120 ? 120 : normalized.length,
     );
   }
 
