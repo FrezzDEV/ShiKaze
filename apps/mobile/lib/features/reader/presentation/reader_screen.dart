@@ -46,7 +46,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
     final saved = await ReaderProgressStore.load();
     if (!mounted) return;
 
-    final index = saved.chapterIndex.clamp(0, _chapterCount - 1);
+    final index = saved.chapterIndex.clamp(0, _chapterCount - 1).toInt();
     setState(() {
       _chapterIndex = index;
       _mode = saved.mode == 'swipe' ? ReaderMode.swipe : ReaderMode.web;
@@ -58,14 +58,14 @@ class _ReaderScreenState extends State<ReaderScreen> {
       if (!mounted) return;
       if (_mode == ReaderMode.web && _webScrollController.hasClients) {
         final max = _webScrollController.position.maxScrollExtent;
-        _webScrollController.jumpTo(saved.scrollOffset.clamp(0.0, max));
+        _webScrollController.jumpTo(saved.scrollOffset.clamp(0.0, max).toDouble());
         _updateWebProgress();
       } else if (_mode == ReaderMode.swipe && _pageController.hasClients) {
         _pageController.jumpToPage(index);
         final controller = _controllerForChapter(index, initialOffset: saved.scrollOffset);
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (controller.hasClients) {
-            controller.jumpTo(saved.scrollOffset.clamp(0.0, controller.position.maxScrollExtent));
+            controller.jumpTo(saved.scrollOffset.clamp(0.0, controller.position.maxScrollExtent).toDouble());
             _updateSwipeProgress(controller);
           }
         });
@@ -76,7 +76,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
   @override
   void dispose() {
     _saveDebounce?.cancel();
-    _saveProgress();
+    unawaited(_saveProgress());
     _webScrollController
       ..removeListener(_onWebScroll)
       ..dispose();
@@ -136,8 +136,8 @@ class _ReaderScreenState extends State<ReaderScreen> {
     final position = _webScrollController.position;
     final offset = position.pixels;
     final max = position.maxScrollExtent;
-    final nextProgress = max <= 0 ? 0.0 : (offset / max).clamp(0.0, 1.0);
-    final nextChapter = (offset / _estimatedChapterHeight).floor().clamp(0, _chapterCount - 1);
+    final nextProgress = max <= 0 ? 0.0 : (offset / max).clamp(0.0, 1.0).toDouble();
+    final nextChapter = (offset / _estimatedChapterHeight).floor().clamp(0, _chapterCount - 1).toInt();
     if (mounted && (nextProgress - _progress).abs() > 0.002) {
       setState(() {
         _progress = nextProgress;
@@ -153,7 +153,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
     if (!controller.hasClients) return;
     final max = controller.position.maxScrollExtent;
     final withinChapter = max <= 0 ? 0.0 : (controller.offset / max).clamp(0.0, 1.0);
-    final overall = ((_chapterIndex + withinChapter) / _chapterCount).clamp(0.0, 1.0);
+    final overall = ((_chapterIndex + withinChapter) / _chapterCount).clamp(0.0, 1.0).toDouble();
     if (mounted) setState(() => _progress = overall);
     _scheduleSave();
   }
