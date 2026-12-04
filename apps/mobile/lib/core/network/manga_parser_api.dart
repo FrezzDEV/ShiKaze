@@ -39,6 +39,11 @@ class MangaParserApi {
 
   bool get isConfigured => _baseUri != null;
 
+  String baseUrlFor(String path) {
+    _ensureConfigured();
+    return _baseUri!.resolve(path).toString();
+  }
+
   Future<List<ParserManga>> search({
     required String source,
     required String query,
