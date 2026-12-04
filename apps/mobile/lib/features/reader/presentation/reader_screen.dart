@@ -286,7 +286,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
                 child: LinearProgressIndicator(
                   value: _progress,
                   minHeight: 2,
-                  backgroundColor: const Color(0x553FFFFFF),
+                  backgroundColor: const Color(0x55FFFFFF),
                   valueColor: const AlwaysStoppedAnimation(Color(0xFFECEAE5)),
                 ),
               ),
