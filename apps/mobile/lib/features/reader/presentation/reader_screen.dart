@@ -192,7 +192,9 @@ class _ReaderScreenState extends State<ReaderScreen> {
                 const SizedBox(height: 12),
                 Row(children: [const SkeletonBlock(width: 42, height: 42, radius: 14), const Spacer(), const SkeletonBlock(width: 42, height: 42, radius: 14)]),
                 const SizedBox(height: 14),
-                const Expanded(child: ReaderPageSkeleton()),
+                const Expanded(
+              child: SingleChildScrollView(child: ReaderPageSkeleton()),
+            ),
               ],
             ),
           ),
@@ -314,10 +316,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
       controller: _webScrollController,
       padding: const EdgeInsets.only(top: 0, bottom: 20),
       itemCount: _chapterCount,
-      itemBuilder: (context, index) {
-        final chapter = _firstChapter + index;
-        return const ReaderPageSkeleton();
-      },
+      itemBuilder: (context, index) => const ReaderPageSkeleton(),
     );
   }
 
