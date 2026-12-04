@@ -77,7 +77,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
             ),
             if (_controlsVisible)
               Positioned(
-                top: 8,
+                top: MediaQuery.paddingOf(context).top + 12,
                 left: 10,
                 right: 10,
                 child: GestureDetector(
@@ -88,20 +88,6 @@ class _ReaderScreenState extends State<ReaderScreen> {
                         icon: Icons.arrow_back_ios_new_rounded,
                         dark: true,
                         onTap: () => context.pop(),
-                      ),
-                      const Spacer(),
-                      Column(
-                        children: [
-                          const Text(
-                            'Jujutsu Kaisen',
-                            style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w700),
-                          ),
-                          const SizedBox(height: 3),
-                          Text(
-                            'Chapter $_chapterNumber',
-                            style: const TextStyle(color: Color(0xFFB9B5B0), fontSize: 11),
-                          ),
-                        ],
                       ),
                       const Spacer(),
                       RoundIconButton(
@@ -115,7 +101,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
               ),
             if (_controlsVisible && _menuVisible)
               Positioned(
-                top: 62,
+                top: MediaQuery.paddingOf(context).top + 66,
                 right: 12,
                 child: GestureDetector(
                   onTap: () {},
@@ -152,7 +138,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
               Positioned(
                 left: 0,
                 right: 0,
-                bottom: 18,
+                bottom: MediaQuery.paddingOf(context).bottom + 18,
                 child: IgnorePointer(
                   child: Center(
                     child: Text(
