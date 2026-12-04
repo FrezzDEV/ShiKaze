@@ -1,5 +1,204 @@
 import 'package:material_ui/material_ui.dart';
 
+
+class SkeletonBlock extends StatefulWidget {
+  const SkeletonBlock({
+    super.key,
+    this.width,
+    this.height = 14,
+    this.radius = 8,
+  });
+
+  final double? width;
+  final double height;
+  final double radius;
+
+  @override
+  State<SkeletonBlock> createState() => _SkeletonBlockState();
+}
+
+class _SkeletonBlockState extends State<SkeletonBlock>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1350),
+  )..repeat();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: _controller,
+      builder: (context, child) {
+        final shift = -1.5 + (_controller.value * 3);
+        return ShaderMask(
+          blendMode: BlendMode.srcATop,
+          shaderCallback: (bounds) => LinearGradient(
+            begin: Alignment(shift, 0),
+            end: Alignment(shift + 1.2, 0),
+            colors: const [
+              Color(0xFFEAE8E3),
+              Color(0xFFF7F6F3),
+              Color(0xFFEAE8E3),
+            ],
+            stops: const [0.15, 0.5, 0.85],
+          ).createShader(bounds),
+          child: child,
+        );
+      },
+      child: Container(
+        width: widget.width,
+        height: widget.height,
+        decoration: BoxDecoration(
+          color: const Color(0xFFEAE8E3),
+          borderRadius: BorderRadius.circular(widget.radius),
+        ),
+      ),
+    );
+  }
+}
+
+class SkeletonCircle extends StatelessWidget {
+  const SkeletonCircle({super.key, this.size = 48});
+
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => SkeletonBlock(
+        width: size,
+        height: size,
+        radius: size / 2,
+      );
+}
+
+class MangaCardSkeleton extends StatelessWidget {
+  const MangaCardSkeleton({super.key, this.coverHeight = 190});
+
+  final double coverHeight;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SkeletonBlock(height: coverHeight, radius: 11),
+        const SizedBox(height: 8),
+        const SkeletonBlock(width: 92, height: 11, radius: 5),
+        const SizedBox(height: 6),
+        const SkeletonBlock(width: 62, height: 9, radius: 5),
+      ],
+    );
+  }
+}
+
+class PopularRowSkeleton extends StatelessWidget {
+  const PopularRowSkeleton({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        for (var i = 0; i < 3; i++) ...[
+          const Expanded(child: MangaCardSkeleton()),
+          if (i < 2) const SizedBox(width: 10),
+        ],
+      ],
+    );
+  }
+}
+
+class ContinueCardSkeleton extends StatelessWidget {
+  const ContinueCardSkeleton({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      height: 122,
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0xFFE9E6DF)),
+      ),
+      child: Row(
+        children: [
+          const SkeletonBlock(width: 105, height: 102, radius: 10),
+          const SizedBox(width: 13),
+          Expanded(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const SkeletonBlock(width: 84, height: 9, radius: 5),
+                const SizedBox(height: 8),
+                const SkeletonBlock(width: 122, height: 14, radius: 5),
+                const SizedBox(height: 7),
+                const SkeletonBlock(width: 76, height: 10, radius: 5),
+                const SizedBox(height: 11),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(8),
+                  child: const SkeletonBlock(height: 4, radius: 8),
+                ),
+                const SizedBox(height: 7),
+                const SkeletonBlock(width: 62, height: 9, radius: 5),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          const SkeletonCircle(size: 36),
+        ],
+      ),
+    );
+  }
+}
+
+class ReaderPageSkeleton extends StatelessWidget {
+  const ReaderPageSkeleton({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 10),
+      child: Column(
+        children: [
+          const SkeletonBlock(height: 560, radius: 0),
+          const SizedBox(height: 10),
+          Container(
+            height: 128,
+            width: double.infinity,
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: const Color(0xFFF0EEE9),
+              borderRadius: BorderRadius.circular(2),
+            ),
+            child: const Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SkeletonBlock(width: 165, height: 10, radius: 4),
+                SizedBox(height: 13),
+                SkeletonBlock(width: 285, height: 9, radius: 4),
+                SizedBox(height: 13),
+                SkeletonBlock(width: 230, height: 9, radius: 4),
+                SizedBox(height: 13),
+                SkeletonBlock(width: 170, height: 9, radius: 4),
+              ],
+            ),
+          ),
+          const SizedBox(height: 10),
+          const SkeletonBlock(height: 560, radius: 0),
+          const SizedBox(height: 24),
+        ],
+      ),
+    );
+  }
+}
+
 class MangaArt extends StatelessWidget {
   const MangaArt({super.key, this.height = 160, this.radius = 16, this.label = '漫', this.dark = false});
 
