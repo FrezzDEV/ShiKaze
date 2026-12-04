@@ -73,16 +73,32 @@ class ChapterStorageService {
     await _saf.list(selectedDirectory.uri);
 
     final preferences = await SharedPreferences.getInstance();
+    final previousUri = preferences.getString(_customDirectoryKey);
     await preferences.setString(
       _customDirectoryKey,
       selectedDirectory.uri,
     );
+    if (previousUri != null && previousUri != selectedDirectory.uri) {
+      try {
+        await _saf.releasePersistedPermission(previousUri);
+      } on Object {
+        // The old grant may already have been revoked by Android.
+      }
+    }
     return true;
   }
 
   Future<void> useDefaultDirectory() async {
     final preferences = await SharedPreferences.getInstance();
+    final previousUri = preferences.getString(_customDirectoryKey);
     await preferences.remove(_customDirectoryKey);
+    if (previousUri != null && Platform.isAndroid) {
+      try {
+        await _saf.releasePersistedPermission(previousUri);
+      } on Object {
+        // Ignore a grant that Android has already removed.
+      }
+    }
     await _defaultDownloadsDirectory();
   }
 
