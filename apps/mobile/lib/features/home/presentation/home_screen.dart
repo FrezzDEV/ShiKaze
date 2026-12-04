@@ -4,8 +4,28 @@ import 'package:go_router/go_router.dart';
 import '../../../core/storage/reader_progress_store.dart';
 import '../../../core/ui/shikaze_components.dart';
 
-class HomeScreen extends StatelessWidget {
+class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
+
+  @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
+  late Future<ReaderProgress> _progressFuture;
+
+  @override
+  void initState() {
+    super.initState();
+    _progressFuture = ReaderProgressStore.load();
+  }
+
+  Future<void> _openReader() async {
+    await context.push('/reader');
+    if (mounted) {
+      setState(() => _progressFuture = ReaderProgressStore.load());
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -48,10 +68,10 @@ class HomeScreen extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(14, 0, 14, 0),
               sliver: SliverToBoxAdapter(
                 child: FutureBuilder<ReaderProgress>(
-                  future: ReaderProgressStore.load(),
+                  future: _progressFuture,
                   builder: (context, snapshot) => _ContinueCard(
                     progress: snapshot.data ?? const ReaderProgress(),
-                    onTap: () => context.push('/reader'),
+                    onTap: _openReader,
                   ),
                 ),
               ),
