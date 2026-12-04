@@ -64,6 +64,17 @@ jobs:
           manifest.write_text(content)
           PY
 
+      - name: Validate manga parser backend URL
+        run: |
+          if [ -z "$MANGA_PARSER_API_BASE_URL" ]; then
+            echo "::error::MANGA_PARSER_API_BASE_URL is empty. Add the backend root URL in Settings → Secrets and variables → Actions → Variables."
+            exit 1
+          fi
+          case "$MANGA_PARSER_API_BASE_URL" in
+            http://*|https://*) ;;
+            *) echo "::error::MANGA_PARSER_API_BASE_URL must start with http:// or https://"; exit 1 ;;
+          esac
+
       - name: Install dependencies
         working-directory: ${{ env.FLUTTER_DIR }}
         run: flutter pub get
