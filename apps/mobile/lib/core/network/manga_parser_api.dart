@@ -113,7 +113,10 @@ class MangaParserApi {
     try {
       final response = await _dio.get<List<int>>(
         '/api/image',
-        queryParameters: {'source': source, 'url': pageUrl},
+        queryParameters: {
+          'source': source,
+          'url': _unwrapImageProxyUrl(pageUrl),
+        },
         options: Options(
           responseType: ResponseType.bytes,
           receiveTimeout: const Duration(seconds: 45),
@@ -162,9 +165,23 @@ class MangaParserApi {
     return _baseUri!
         .resolve('/api/image')
         .replace(
-          queryParameters: {'source': source, 'url': pageUrl},
+          queryParameters: {
+            'source': source,
+            'url': _unwrapImageProxyUrl(pageUrl),
+          },
         )
         .toString();
+  }
+
+  String _unwrapImageProxyUrl(String rawUrl) {
+    final parsed = Uri.tryParse(rawUrl);
+    if (parsed != null && parsed.path == '/api/image') {
+      final nested = parsed.queryParameters['url'];
+      if (nested != null && nested.isNotEmpty) {
+        return _unwrapImageProxyUrl(nested);
+      }
+    }
+    return rawUrl;
   }
 
   Future<Map<String, dynamic>> _getJson(
