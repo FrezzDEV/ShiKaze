@@ -39,7 +39,7 @@ class ReaderProgressStore {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setInt(_chapterKey, chapterIndex);
     await prefs.setDouble(_offsetKey, scrollOffset);
-    await prefs.setDouble(_progressKey, progress.clamp(0.0, 1.0));
+    await prefs.setDouble(_progressKey, progress.clamp(0.0, 1.0).toDouble());
     await prefs.setString(_modeKey, mode);
   }
 }
