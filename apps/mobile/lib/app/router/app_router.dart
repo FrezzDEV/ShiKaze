@@ -41,7 +41,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: '/reader',
-        builder: (context, state) => const ReaderScreen(),
+        pageBuilder: (context, state) => NoTransitionPage(
+          key: state.pageKey,
+          child: const ReaderScreen(),
+        ),
       ),
     ],
   );
