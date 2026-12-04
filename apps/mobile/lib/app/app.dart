@@ -15,6 +15,10 @@ class ShiKazeApp extends ConsumerWidget {
       routerConfig: router,
       theme: ThemeData(
         useMaterial3: true,
+        splashFactory: NoSplash.splashFactory,
+        splashColor: Colors.transparent,
+        highlightColor: Colors.transparent,
+        hoverColor: Colors.transparent,
         scaffoldBackgroundColor: const Color(0xFFF8F7F4),
         colorScheme: ColorScheme.fromSeed(
           seedColor: const Color(0xFF171717),
