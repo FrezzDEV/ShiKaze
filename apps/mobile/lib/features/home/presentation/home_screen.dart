@@ -1,17 +1,22 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../app/providers/app_providers.dart';
+import '../../manga/presentation/manga_view_model.dart';
 
 import '../../../core/storage/reader_progress_store.dart';
 import '../../../core/ui/shikaze_components.dart';
+import '../../manga/domain/entities/manga.dart';
 
-class HomeScreen extends StatefulWidget {
+class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
 
   @override
-  State<HomeScreen> createState() => _HomeScreenState();
+  ConsumerState<HomeScreen> createState() => _HomeScreenState();
 }
 
-class _HomeScreenState extends State<HomeScreen> {
+class _HomeScreenState extends ConsumerState<HomeScreen> {
   late Future<ReaderProgress> _progressFuture;
 
   @override
@@ -29,6 +34,8 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final popularAsync = ref.watch(mangaViewModelProvider);
+    final apiBaseUrl = ref.watch(appConfigProvider).apiBaseUrl;
     return Scaffold(
       bottomNavigationBar: BottomBar(index: 0, onChanged: (i) {
         const routes = ['/', '/library', '/history', '/profile'];
@@ -58,7 +65,21 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
             const SliverPadding(
               padding: EdgeInsets.symmetric(horizontal: 14),
-              sliver: SliverToBoxAdapter(child: _PopularRow()),
+              sliver: SliverToBoxAdapter(
+                child: popularAsync.when(
+                  loading: () => const PopularRowSkeleton(),
+                  error: (error, stack) => const SizedBox(
+                    height: 190,
+                    child: Center(child: Text('Не удалось загрузить тайтлы', style: TextStyle(color: Color(0xFF77736B), fontSize: 12))),
+                  ),
+                  data: (items) => items.isEmpty
+                      ? const SizedBox(
+                          height: 190,
+                          child: Center(child: Text('Пока нет популярных тайтлов', style: TextStyle(color: Color(0xFF77736B), fontSize: 12))),
+                        )
+                      : _PopularRow(items: items, apiBaseUrl: apiBaseUrl),
+                ),
+              ),
             ),
             const SliverPadding(
               padding: EdgeInsets.fromLTRB(22, 26, 22, 10),
@@ -69,10 +90,16 @@ class _HomeScreenState extends State<HomeScreen> {
               sliver: SliverToBoxAdapter(
                 child: FutureBuilder<ReaderProgress>(
                   future: _progressFuture,
-                  builder: (context, snapshot) => _ContinueCard(
-                    progress: snapshot.data ?? const ReaderProgress(),
-                    onTap: _openReader,
-                  ),
+                  builder: (context, snapshot) {
+                    if (snapshot.connectionState != ConnectionState.done) {
+                      return const ContinueCardSkeleton();
+                    }
+                    if (snapshot.hasError) return const ContinueCardSkeleton();
+                    return _ContinueCard(
+                      progress: snapshot.data ?? const ReaderProgress(),
+                      onTap: _openReader,
+                    );
+                  },
                 ),
               ),
             ),
@@ -105,7 +132,7 @@ class _ContinueCard extends StatelessWidget {
           decoration: BoxDecoration(borderRadius: BorderRadius.circular(16), border: Border.all(color: const Color(0xFFE9E6DF))),
           child: Row(
             children: [
-              const SizedBox(width: 105, height: 102, child: MangaArt(height: 102, radius: 10, label: '呪')),
+              const SkeletonBlock(width: 105, height: 102, radius: 10),
               const SizedBox(width: 13),
               Expanded(
                 child: Column(
@@ -143,30 +170,60 @@ class _ContinueCard extends StatelessWidget {
 }
 
 class _PopularRow extends StatelessWidget {
-  const _PopularRow();
+  const _PopularRow({required this.items, required this.apiBaseUrl});
+
+  final List<Manga> items;
+  final String apiBaseUrl;
 
   @override
   Widget build(BuildContext context) {
-    const items = [('Jujutsu Kaisen', 'Chapter 271', '呪'), ('One Piece', 'Chapter 1160', '航'), ('Chainsaw Man', 'Chapter 221', '刃')];
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        for (var i = 0; i < items.length; i++) ...[
-          Expanded(
+    return SizedBox(
+      height: 228,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        itemCount: items.length,
+        separatorBuilder: (_, __) => const SizedBox(width: 10),
+        itemBuilder: (context, index) {
+          final manga = items[index];
+          final cover = manga.coverPath;
+          final coverUri = cover == null
+              ? null
+              : (cover.startsWith('http') ? cover : Uri.parse(apiBaseUrl).resolve(cover).toString());
+          return SizedBox(
+            width: 116,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                MangaArt(height: 190, radius: 11, label: items[i].$3, dark: i == 0),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(11),
+                  child: SizedBox(
+                    height: 190,
+                    width: 116,
+                    child: coverUri == null
+                        ? const SkeletonBlock(height: 190, radius: 11)
+                        : Image.network(
+                            coverUri,
+                            fit: BoxFit.cover,
+                            loadingBuilder: (context, child, progress) =>
+                                progress == null ? child : const SkeletonBlock(height: 190, radius: 11),
+                            errorBuilder: (_, __, ___) => const SkeletonBlock(height: 190, radius: 11),
+                          ),
+                  ),
+                ),
                 const SizedBox(height: 8),
-                Text(items[i].$1, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+                Text(manga.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
                 const SizedBox(height: 3),
-                Text(items[i].$2, style: const TextStyle(fontSize: 10.5, color: Color(0xFF69655E))),
+                Text(
+                  manga.description ?? 'Манга',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 10.5, color: Color(0xFF69655E)),
+                ),
               ],
             ),
-          ),
-          if (i < items.length - 1) const SizedBox(width: 10),
-        ],
-      ],
+          );
+        },
+      ),
     );
   }
 }
