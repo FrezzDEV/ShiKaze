@@ -16,7 +16,7 @@ jobs:
     name: Build and publish Android APK
     runs-on: ubuntu-latest
     env:
-      MANGA_PARSER_API_BASE_URL: ${{ vars.MANGA_PARSER_API_BASE_URL }}
+      MANGA_PARSER_API_BASE_URL: ${{ vars.MANGA_PARSER_API_BASE_URL || 'https://api-shikaze.onrender.com' }}
 
     steps:
       - name: Checkout
@@ -32,10 +32,10 @@ jobs:
       - name: Generate Android platform
         working-directory: apps/mobile
         run: |
-          flutter create \
-            --platforms=android \
-            --project-name=wqt \
-            --org=com.shikaze \
+          flutter create \\
+            --platforms=android \\
+            --project-name=wqt \\
+            --org=com.shikaze \\
             .
 
       - name: Set Android launcher name
@@ -65,7 +65,7 @@ jobs:
       - name: Validate manga parser backend URL
         run: |
           if [ -z "$MANGA_PARSER_API_BASE_URL" ]; then
-            echo "::error::MANGA_PARSER_API_BASE_URL is empty. Add the backend root URL in Settings → Secrets and variables → Actions → Variables."
+            echo "::error::MANGA_PARSER_API_BASE_URL is empty."
             exit 1
           fi
           case "$MANGA_PARSER_API_BASE_URL" in
