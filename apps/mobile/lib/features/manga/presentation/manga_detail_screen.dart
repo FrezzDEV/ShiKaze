@@ -109,11 +109,14 @@ class _MangaDetailScreenState extends ConsumerState<MangaDetailScreen> {
                         const SizedBox(height: 8),
                         Text(
                           parserSources
-                                  .where((source) =>
-                                      source.id == widget.manga.source)
-                                  .map((source) => source.label)
-                                  .firstOrNull ??
-                              widget.manga.source,
+                              .firstWhere(
+                                (source) => source.id == widget.manga.source,
+                                orElse: () => ParserSource(
+                                  id: widget.manga.source,
+                                  label: widget.manga.source,
+                                ),
+                              )
+                              .label,
                           style: const TextStyle(
                             fontSize: 12,
                             color: Color(0xFF77736B),
