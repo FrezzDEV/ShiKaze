@@ -19,10 +19,10 @@ class ReaderScreen extends StatefulWidget {
 class _ReaderScreenState extends State<ReaderScreen> {
   static const int _firstChapter = 268;
   static const int _chapterCount = 24;
-  static const double _estimatedChapterHeight = 1270;
+  static const double _estimatedChapterHeight = 1311;
 
   ReaderMode _mode = ReaderMode.web;
-  int _chapterIndex = _chapterCount - 1;
+  int _chapterIndex = 0;
   bool _controlsVisible = true;
   bool _menuVisible = false;
   bool _restored = false;
@@ -314,7 +314,10 @@ class _ReaderScreenState extends State<ReaderScreen> {
       controller: _pageController,
       itemCount: _chapterCount,
       onPageChanged: (index) {
-        setState(() => _chapterIndex = index);
+        setState(() {
+          _chapterIndex = index;
+          _progress = index / _chapterCount;
+        });
         _scheduleSave();
       },
       itemBuilder: (context, index) {
