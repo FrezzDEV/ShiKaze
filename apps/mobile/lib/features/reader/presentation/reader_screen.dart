@@ -551,7 +551,10 @@ class _ChapterPagesViewState extends ConsumerState<_ChapterPagesView> {
       future: _contentFuture,
       builder: (context, snapshot) {
         if (snapshot.connectionState != ConnectionState.done) {
-          return const SingleChildScrollView(child: ReaderPageSkeleton());
+          return ListView(
+            controller: widget.scrollController,
+            children: const [ReaderPageSkeleton()],
+          );
         }
         if (snapshot.hasError) {
           return Center(
