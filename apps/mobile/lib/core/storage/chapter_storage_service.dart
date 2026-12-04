@@ -289,9 +289,9 @@ class ChapterStorageService {
       if (chapter.isSaf) {
         final file = await _saf.child(chapter.location, [fileName]);
         if (file == null) return null;
-        return _saf.readFileBytes(file.uri);
+        return await _saf.readFileBytes(file.uri);
       }
-      return File(
+      return await File(
         '${chapter.location}${Platform.pathSeparator}$fileName',
       ).readAsBytes();
     } on Object {
@@ -395,7 +395,7 @@ class ChapterStorageService {
     required String mangaId,
     required String chapterId,
   }) {
-    return _safeSegment('${source}_${mangaId}_${chapterId}');
+    return _safeSegment('$source_${mangaId}_${chapterId}');
   }
 
   String _safeSegment(String value) {
