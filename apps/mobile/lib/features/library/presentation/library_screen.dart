@@ -31,7 +31,7 @@ class LibraryScreen extends StatelessWidget {
               child: EmptyState(
                 icon: Icons.grid_view_rounded,
                 title: 'Библиотека',
-                message: 'Здесь будут твои\nсохранённые серии.',
+                message: 'Здесь будут твои\nсохранённые тайтлы.',
               ),
             ),
           ],
