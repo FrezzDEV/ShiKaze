@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/storage/reader_progress_store.dart';
 import '../../../core/ui/shikaze_components.dart';
 
 class HomeScreen extends StatelessWidget {
@@ -45,7 +46,15 @@ class HomeScreen extends StatelessWidget {
             ),
             SliverPadding(
               padding: const EdgeInsets.fromLTRB(14, 0, 14, 0),
-              sliver: SliverToBoxAdapter(child: _ContinueCard(onTap: () => context.push('/reader'))),
+              sliver: SliverToBoxAdapter(
+                child: FutureBuilder<ReaderProgress>(
+                  future: ReaderProgressStore.load(),
+                  builder: (context, snapshot) => _ContinueCard(
+                    progress: snapshot.data ?? const ReaderProgress(),
+                    onTap: () => context.push('/reader'),
+                  ),
+                ),
+              ),
             ),
             const SliverToBoxAdapter(child: SizedBox(height: 22)),
           ],
@@ -56,10 +65,14 @@ class HomeScreen extends StatelessWidget {
 }
 
 class _ContinueCard extends StatelessWidget {
-  const _ContinueCard({required this.onTap});
+  const _ContinueCard({required this.progress, required this.onTap});
+  final ReaderProgress progress;
   final VoidCallback onTap;
+
   @override
   Widget build(BuildContext context) {
+    final percent = (progress.progress * 100).round();
+    final chapter = 268 + progress.chapterIndex;
     return Material(
       color: Colors.white,
       borderRadius: BorderRadius.circular(16),
@@ -74,20 +87,28 @@ class _ContinueCard extends StatelessWidget {
             children: [
               const SizedBox(width: 105, height: 102, child: MangaArt(height: 102, radius: 10, label: '呪')),
               const SizedBox(width: 13),
-              const Expanded(
+              Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Text('Последнее чтение', style: TextStyle(fontSize: 10, color: Color(0xFF77736B))),
-                    SizedBox(height: 5),
-                    Text('Jujutsu Kaisen', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
-                    SizedBox(height: 5),
-                    Text('Chapter 271', style: TextStyle(fontSize: 12, color: Color(0xFF45423D))),
-                    SizedBox(height: 10),
-                    ClipRRect(borderRadius: BorderRadius.all(Radius.circular(9)), child: LinearProgressIndicator(value: 0.68, minHeight: 4, backgroundColor: Color(0xFFE7E4DE), valueColor: AlwaysStoppedAnimation(Color(0xFF252525)))),
-                    SizedBox(height: 6),
-                    Text('68% прочитано', style: TextStyle(fontSize: 10, color: Color(0xFF706C65))),
+                    const Text('Последнее чтение', style: TextStyle(fontSize: 10, color: Color(0xFF77736B))),
+                    const SizedBox(height: 5),
+                    const Text('Jujutsu Kaisen', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
+                    const SizedBox(height: 5),
+                    Text('Chapter $chapter', style: const TextStyle(fontSize: 12, color: Color(0xFF45423D))),
+                    const SizedBox(height: 10),
+                    ClipRRect(
+                      borderRadius: const BorderRadius.all(Radius.circular(9)),
+                      child: LinearProgressIndicator(
+                        value: progress.progress,
+                        minHeight: 4,
+                        backgroundColor: const Color(0xFFE7E4DE),
+                        valueColor: const AlwaysStoppedAnimation(Color(0xFF252525)),
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Text('$percent% прочитано', style: const TextStyle(fontSize: 10, color: Color(0xFF706C65))),
                   ],
                 ),
               ),
