@@ -110,12 +110,14 @@ class MangaParserApi {
   }) async {
     _ensureConfigured();
     try {
-      final response = await _dio.getUri<List<int>>(
-        _baseUri!.resolve('/api/image'),
+      final imageUri = _baseUri!.resolve('/api/image').replace(
         queryParameters: {
           'source': source,
           'url': _unwrapImageProxyUrl(pageUrl),
         },
+      );
+      final response = await _dio.getUri<List<int>>(
+        imageUri,
         options: Options(
           responseType: ResponseType.bytes,
           receiveTimeout: const Duration(seconds: 45),
@@ -189,9 +191,11 @@ class MangaParserApi {
   }) async {
     _ensureConfigured();
     try {
-      final response = await _dio.getUri<Object?>(
-        _baseUri!.resolve(path),
+      final requestUri = _baseUri!.resolve(path).replace(
         queryParameters: queryParameters,
+      );
+      final response = await _dio.getUri<Object?>(
+        requestUri,
         options: Options(
           responseType: ResponseType.json,
           receiveTimeout: const Duration(seconds: 45),
