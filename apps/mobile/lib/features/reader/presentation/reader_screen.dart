@@ -239,7 +239,7 @@ class _ChapterPages extends StatelessWidget {
           margin: const EdgeInsets.symmetric(horizontal: 10),
           height: 560,
           decoration: BoxDecoration(border: Border.all(color: const Color(0xFF49433F))),
-          child: MangaArt(height: 560, radius: 0, label: '呪', dark: true),
+          child: const MangaArt(height: 560, radius: 0, label: '呪', dark: true),
         ),
         Container(
           height: 128,
