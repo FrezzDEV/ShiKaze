@@ -16,6 +16,7 @@ class AppConfig {
       apiBaseUrl: String.fromEnvironment('API_BASE_URL'),
       mangaParserApiBaseUrl: String.fromEnvironment(
         'MANGA_PARSER_API_BASE_URL',
+        defaultValue: String.fromEnvironment('API_BASE_URL'),
       ),
       supabaseUrl: String.fromEnvironment('SUPABASE_URL'),
       supabasePublishableKey: String.fromEnvironment(
