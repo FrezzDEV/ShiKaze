@@ -5,7 +5,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../app/providers/app_providers.dart';
-import '../../../core/network/manga_parser_api.dart';
 import '../../../core/ui/shikaze_components.dart';
 import '../../manga/domain/entities/parser_manga.dart';
 
