@@ -8,7 +8,8 @@ void main() {
     await tester.pumpWidget(
       const ProviderScope(child: ShiKazeApp()),
     );
-    await tester.pumpAndSettle();
+    // Skeleton shimmer is intentionally continuous; pump a frame instead of settling animations.
+    await tester.pump(const Duration(milliseconds: 100));
 
     expect(find.text('ShiKaze'), findsOneWidget);
     expect(find.text('Популярное'), findsOneWidget);
