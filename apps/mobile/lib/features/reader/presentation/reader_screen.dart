@@ -67,18 +67,38 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
     }
     final saved = await ReaderProgressStore.load(scope: _progressScope);
     if (!mounted) return;
-    final index = saved.chapterIndex.clamp(0, _chapters.length - 1).toInt();
+    final requestedIndex = _args!.initialChapterIndex
+        .clamp(0, _chapters.length - 1)
+        .toInt();
+    final restoreSameChapter = saved.chapterIndex == requestedIndex;
     setState(() {
-      _chapterIndex = index;
+      _chapterIndex = requestedIndex;
       _mode = saved.mode == 'swipe' ? ReaderMode.swipe : ReaderMode.web;
-      _progress = saved.progress;
+      _progress = restoreSameChapter
+          ? saved.progress
+          : requestedIndex / _chapters.length;
       _restored = true;
     });
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       if (_mode == ReaderMode.swipe && _chapterPageController.hasClients) {
-        _chapterPageController.jumpToPage(index);
-      } else if (_mode == ReaderMode.web && _webScrollController.hasClients) {
+        _chapterPageController.jumpToPage(requestedIndex);
+        if (restoreSameChapter) {
+          final controller = _controllerForChapter(requestedIndex);
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (controller.hasClients) {
+              controller.jumpTo(
+                saved.scrollOffset
+                    .clamp(0.0, controller.position.maxScrollExtent)
+                    .toDouble(),
+              );
+              _updateSwipeProgress(controller);
+            }
+          });
+        }
+      } else if (_mode == ReaderMode.web &&
+          restoreSameChapter &&
+          _webScrollController.hasClients) {
         final max = _webScrollController.position.maxScrollExtent;
         _webScrollController.jumpTo(
           saved.scrollOffset.clamp(0.0, max).toDouble(),
