@@ -22,7 +22,7 @@ jobs:
     name: Build Android APK
     runs-on: ubuntu-latest
     env:
-      MANGA_PARSER_API_BASE_URL: ${{ vars.MANGA_PARSER_API_BASE_URL }}
+      MANGA_PARSER_API_BASE_URL: ${{ vars.MANGA_PARSER_API_BASE_URL || 'https://api-shikaze.onrender.com' }}
 
     steps:
       - name: Checkout
@@ -38,10 +38,10 @@ jobs:
       - name: Generate Android platform
         working-directory: ${{ env.FLUTTER_DIR }}
         run: |
-          flutter create \
-            --platforms=android \
-            --project-name=wqt \
-            --org=com.shikaze \
+          flutter create \\
+            --platforms=android \\
+            --project-name=wqt \\
+            --org=com.shikaze \\
             .
 
       - name: Set Android launcher name
@@ -67,7 +67,7 @@ jobs:
       - name: Validate manga parser backend URL
         run: |
           if [ -z "$MANGA_PARSER_API_BASE_URL" ]; then
-            echo "::error::MANGA_PARSER_API_BASE_URL is empty. Add the backend root URL in Settings → Secrets and variables → Actions → Variables."
+            echo "::error::MANGA_PARSER_API_BASE_URL is empty."
             exit 1
           fi
           case "$MANGA_PARSER_API_BASE_URL" in
@@ -104,7 +104,7 @@ jobs:
       - name: Rename APK
         shell: bash
         run: |
-          cp "${{ env.FLUTTER_DIR }}/build/app/outputs/flutter-apk/app-release.apk" \
+          cp "${{ env.FLUTTER_DIR }}/build/app/outputs/flutter-apk/app-release.apk" \\
             "ShiKaze-${{ steps.release.outputs.tag }}.apk"
 
       - name: Create or update GitHub Release
@@ -116,9 +116,9 @@ jobs:
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" "$APK" --clobber
           else
-            gh release create "$TAG" "$APK" \
-              --target "${GITHUB_SHA}" \
-              --title "ShiKaze $TAG" \
+            gh release create "$TAG" "$APK" \\
+              --target "${GITHUB_SHA}" \\
+              --title "ShiKaze $TAG" \\
               --generate-notes
           fi
 
