@@ -5,8 +5,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../app/providers/app_providers.dart';
+import '../../../core/network/manga_parser_api.dart';
 import '../../../core/ui/shikaze_components.dart';
-import '../../manga/domain/entities/manga.dart';
+import '../../manga/domain/entities/parser_manga.dart';
 
 class SearchScreen extends ConsumerStatefulWidget {
   const SearchScreen({super.key});
@@ -18,9 +19,10 @@ class SearchScreen extends ConsumerStatefulWidget {
 class _SearchScreenState extends ConsumerState<SearchScreen> {
   final _controller = TextEditingController();
   Timer? _debounce;
-  Future<List<Manga>>? _searchFuture;
+  Future<List<ParserManga>>? _searchFuture;
   bool _coversOnly = false;
   String _sort = 'Релевантности';
+  String _source = 'mangalib';
 
   @override
   void dispose() {
@@ -42,14 +44,25 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     final query = _controller.text.trim();
     if (query.length < 2) return;
     setState(() {
-      _searchFuture = ref.read(mangaRepositoryProvider).search(query, limit: 50);
+      _searchFuture = ref.read(mangaParserApiProvider).search(
+            source: _source,
+            query: query,
+          );
     });
   }
 
-  List<Manga> _applyFilters(List<Manga> items) {
+  void _selectSource(String value) {
+    setState(() {
+      _source = value;
+      _searchFuture = null;
+    });
+    if (_controller.text.trim().length >= 2) _search();
+  }
+
+  List<ParserManga> _applyFilters(List<ParserManga> items) {
     final result = items.where((item) {
       return !_coversOnly ||
-          (item.coverPath != null && item.coverPath!.trim().isNotEmpty);
+          (item.coverUrl != null && item.coverUrl!.trim().isNotEmpty);
     }).toList();
     if (_sort == 'А—Я') {
       result.sort((a, b) => a.title.toLowerCase().compareTo(b.title.toLowerCase()));
@@ -59,14 +72,20 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     return result;
   }
 
-  String? _coverUrl(String? path, String baseUrl) {
-    if (path == null || path.trim().isEmpty) return null;
-    return path.startsWith('http') ? path : Uri.parse(baseUrl).resolve(path).toString();
+  String? _coverUrl(ParserManga manga) {
+    final cover = manga.coverUrl;
+    if (cover == null || cover.trim().isEmpty) return null;
+    final api = ref.read(mangaParserApiProvider);
+    if (cover.startsWith('/api/image')) return api.baseUrlFor(cover);
+    return api.imageProxyUrl(source: manga.source, pageUrl: cover);
   }
 
   @override
   Widget build(BuildContext context) {
-    final apiBaseUrl = ref.watch(appConfigProvider).apiBaseUrl;
+    final selectedSource = parserSources.firstWhere(
+      (source) => source.id == _source,
+      orElse: () => parserSources.first,
+    );
     return Scaffold(
       bottomNavigationBar: BottomBar(index: 0, onChanged: (i) {
         const routes = ['/', '/library', '/history', '/profile'];
@@ -87,7 +106,14 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                     splashRadius: 22,
                   ),
                   const SizedBox(width: 4),
-                  const Text('Поиск', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800, letterSpacing: -0.6)),
+                  const Text(
+                    'Поиск',
+                    style: TextStyle(
+                      fontSize: 24,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: -0.6,
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -109,8 +135,14 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                   },
                   decoration: InputDecoration(
                     hintText: 'Название тайтла',
-                    hintStyle: const TextStyle(color: Color(0xFF96928A), fontSize: 14),
-                    prefixIcon: const Icon(Icons.search_rounded, color: Color(0xFF77736B)),
+                    hintStyle: const TextStyle(
+                      color: Color(0xFF96928A),
+                      fontSize: 14,
+                    ),
+                    prefixIcon: const Icon(
+                      Icons.search_rounded,
+                      color: Color(0xFF77736B),
+                    ),
                     suffixIcon: _controller.text.isEmpty
                         ? null
                         : IconButton(
@@ -126,12 +158,60 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                 ),
               ),
             ),
-            const SizedBox(height: 14),
+            const SizedBox(height: 12),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 20),
               child: Row(
                 children: [
-                  const Text('Фильтры', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
+                  const Text(
+                    'Источник',
+                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+                  ),
+                  const Spacer(),
+                  PopupMenuButton<String>(
+                    initialValue: _source,
+                    onSelected: _selectSource,
+                    itemBuilder: (context) => parserSources
+                        .map(
+                          (source) => PopupMenuItem(
+                            value: source.id,
+                            child: Text(source.label),
+                          ),
+                        )
+                        .toList(),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 8,
+                      ),
+                      decoration: BoxDecoration(
+                        border: Border.all(color: const Color(0xFFE6E3DC)),
+                        borderRadius: BorderRadius.circular(18),
+                      ),
+                      child: Row(
+                        children: [
+                          Text(
+                            selectedSource.label,
+                            style: const TextStyle(fontSize: 12),
+                          ),
+                          const SizedBox(width: 4),
+                          const Icon(Icons.keyboard_arrow_down_rounded, size: 16),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 8),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              child: Row(
+                children: [
+                  const Text(
+                    'Фильтры',
+                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+                  ),
                   const Spacer(),
                   if (_coversOnly || _sort != 'Релевантности')
                     TextButton(
@@ -139,7 +219,13 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                         _coversOnly = false;
                         _sort = 'Релевантности';
                       }),
-                      child: const Text('Сбросить', style: TextStyle(color: Color(0xFF77736B), fontSize: 12)),
+                      child: const Text(
+                        'Сбросить',
+                        style: TextStyle(
+                          color: Color(0xFF77736B),
+                          fontSize: 12,
+                        ),
+                      ),
                     ),
                 ],
               ),
@@ -158,19 +244,34 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                     selectedColor: const Color(0xFFE9E7E1),
                     backgroundColor: Colors.white,
                     side: const BorderSide(color: Color(0xFFE6E3DC)),
-                    labelStyle: const TextStyle(fontSize: 12, color: Color(0xFF252525)),
+                    labelStyle: const TextStyle(
+                      fontSize: 12,
+                      color: Color(0xFF252525),
+                    ),
                   ),
                   const SizedBox(width: 8),
                   PopupMenuButton<String>(
                     initialValue: _sort,
                     onSelected: (value) => setState(() => _sort = value),
                     itemBuilder: (context) => const [
-                      PopupMenuItem(value: 'Релевантности', child: Text('По релевантности')),
-                      PopupMenuItem(value: 'А—Я', child: Text('По названию: А—Я')),
-                      PopupMenuItem(value: 'Я—А', child: Text('По названию: Я—А')),
+                      PopupMenuItem(
+                        value: 'Релевантности',
+                        child: Text('По релевантности'),
+                      ),
+                      PopupMenuItem(
+                        value: 'А—Я',
+                        child: Text('По названию: А—Я'),
+                      ),
+                      PopupMenuItem(
+                        value: 'Я—А',
+                        child: Text('По названию: Я—А'),
+                      ),
                     ],
                     child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 9),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 13,
+                        vertical: 9,
+                      ),
                       decoration: BoxDecoration(
                         border: Border.all(color: const Color(0xFFE6E3DC)),
                         borderRadius: BorderRadius.circular(20),
@@ -179,9 +280,15 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                         children: [
                           const Icon(Icons.sort_rounded, size: 16),
                           const SizedBox(width: 5),
-                          Text(_sort == 'Релевантности' ? 'Сортировка' : _sort, style: const TextStyle(fontSize: 12)),
+                          Text(
+                            _sort == 'Релевантности' ? 'Сортировка' : _sort,
+                            style: const TextStyle(fontSize: 12),
+                          ),
                           const SizedBox(width: 3),
-                          const Icon(Icons.keyboard_arrow_down_rounded, size: 16),
+                          const Icon(
+                            Icons.keyboard_arrow_down_rounded,
+                            size: 16,
+                          ),
                         ],
                       ),
                     ),
@@ -195,22 +302,26 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                   ? const EmptyState(
                       icon: Icons.search_rounded,
                       title: 'Найди свой тайтл',
-                      message: 'Введи название манги, манхвы или маньхуа. Поиск начнётся автоматически.',
+                      message: 'Введи название и выбери источник. Поиск начнётся автоматически.',
                     )
-                  : FutureBuilder<List<Manga>>(
+                  : FutureBuilder<List<ParserManga>>(
                       future: _searchFuture,
                       builder: (context, snapshot) {
                         if (snapshot.connectionState != ConnectionState.done) {
-                          return const Center(child: CircularProgressIndicator(strokeWidth: 2));
-                        }
-                        if (snapshot.hasError) {
-                          return const EmptyState(
-                            icon: Icons.wifi_off_rounded,
-                            title: 'Поиск недоступен',
-                            message: 'Не удалось получить результаты. Проверь подключение и попробуй ещё раз.',
+                          return const Center(
+                            child: CircularProgressIndicator(strokeWidth: 2),
                           );
                         }
-                        final items = _applyFilters(snapshot.data ?? const <Manga>[]);
+                        if (snapshot.hasError) {
+                          return EmptyState(
+                            icon: Icons.wifi_off_rounded,
+                            title: 'Поиск недоступен',
+                            message: snapshot.error.toString(),
+                          );
+                        }
+                        final items = _applyFilters(
+                          snapshot.data ?? const <ParserManga>[],
+                        );
                         if (items.isEmpty) {
                           return const EmptyState(
                             icon: Icons.menu_book_outlined,
@@ -220,7 +331,8 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                         }
                         return GridView.builder(
                           padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
-                          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                          gridDelegate:
+                              const SliverGridDelegateWithFixedCrossAxisCount(
                             crossAxisCount: 3,
                             crossAxisSpacing: 12,
                             mainAxisSpacing: 16,
@@ -229,36 +341,46 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                           itemCount: items.length,
                           itemBuilder: (context, index) {
                             final manga = items[index];
-                            final cover = _coverUrl(manga.coverPath, apiBaseUrl);
-                            return Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Expanded(
-                                  child: ClipRRect(
-                                    borderRadius: BorderRadius.circular(11),
-                                    child: SizedBox(
-                                      width: double.infinity,
-                                      child: cover == null
-                                          ? const SkeletonBlock(height: 190, radius: 11)
-                                          : Image.network(
-                                              cover,
-                                              fit: BoxFit.cover,
-                                              errorBuilder: (_, _, _) => const SkeletonBlock(height: 190, radius: 11),
-                                              loadingBuilder: (context, child, progress) => progress == null
-                                                  ? child
-                                                  : const SkeletonBlock(height: 190, radius: 11),
-                                            ),
+                            final cover = _coverUrl(manga);
+                            return GestureDetector(
+                              behavior: HitTestBehavior.opaque,
+                              onTap: () => context.push('/manga', extra: manga),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Expanded(
+                                    child: ClipRRect(
+                                      borderRadius: BorderRadius.circular(11),
+                                      child: SizedBox(
+                                        width: double.infinity,
+                                        child: cover == null
+                                            ? const SkeletonBlock(height: 190, radius: 11)
+                                            : Image.network(
+                                                cover,
+                                                fit: BoxFit.cover,
+                                                errorBuilder: (_, _, _) =>
+                                                    const SkeletonBlock(height: 190, radius: 11),
+                                                loadingBuilder: (context, child, progress) =>
+                                                    progress == null
+                                                        ? child
+                                                        : const SkeletonBlock(height: 190, radius: 11),
+                                              ),
+                                      ),
                                     ),
                                   ),
-                                ),
-                                const SizedBox(height: 7),
-                                Text(
-                                  manga.title,
-                                  maxLines: 2,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(fontSize: 12, height: 1.2, fontWeight: FontWeight.w700),
-                                ),
-                              ],
+                                  const SizedBox(height: 7),
+                                  Text(
+                                    manga.title,
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      fontSize: 12,
+                                      height: 1.2,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ],
+                              ),
                             );
                           },
                         );
