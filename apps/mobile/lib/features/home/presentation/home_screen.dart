@@ -141,7 +141,7 @@ class _ContinueCard extends StatelessWidget {
                   children: [
                     const Text('Последнее чтение', style: TextStyle(fontSize: 10, color: Color(0xFF77736B))),
                     const SizedBox(height: 5),
-                    const Text('Jujutsu Kaisen', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
+                    const SkeletonBlock(width: 122, height: 14, radius: 5),
                     const SizedBox(height: 5),
                     Text('Chapter $chapter', style: const TextStyle(fontSize: 12, color: Color(0xFF45423D))),
                     const SizedBox(height: 10),
