@@ -4,10 +4,9 @@ import '../../manga/domain/entities/parser_manga.dart';
 
 class ChapterDownloadService {
   const ChapterDownloadService({
-    required MangaParserApi api,
-    required ChapterStorageService storage,
-  })  : _api = api,
-        _storage = storage;
+    required this._api,
+    required this._storage,
+  });
 
   final MangaParserApi _api;
   final ChapterStorageService _storage;
