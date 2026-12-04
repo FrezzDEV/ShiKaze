@@ -47,7 +47,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
   }
 
   List<Manga> _applyFilters(List<Manga> items) {
-    var result = items.where((item) {
+    final result = items.where((item) {
       return !_coversOnly ||
           (item.coverPath != null && item.coverPath!.trim().isNotEmpty);
     }).toList();
