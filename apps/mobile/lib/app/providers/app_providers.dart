@@ -6,6 +6,8 @@ import '../../features/manga/data/repositories/manga_repository_impl.dart';
 import '../../features/manga/domain/repositories/manga_repository.dart';
 import '../../core/network/api_client.dart';
 import '../../core/storage/chapter_storage_service.dart';
+import '../../core/network/manga_parser_api.dart';
+import '../../features/reader/data/chapter_download_service.dart';
 
 final appConfigProvider = Provider<AppConfig>((ref) {
   return AppConfig.fromEnvironment();
@@ -26,4 +28,29 @@ final mangaRepositoryProvider = Provider<MangaRepository>((ref) {
 
 final chapterStorageProvider = Provider<ChapterStorageService>((ref) {
   return ChapterStorageService();
+});
+
+final mangaParserDioProvider = Provider<Dio>((ref) {
+  return Dio(
+    BaseOptions(
+      connectTimeout: const Duration(seconds: 20),
+      receiveTimeout: const Duration(seconds: 45),
+      sendTimeout: const Duration(seconds: 45),
+    ),
+  );
+});
+
+final mangaParserApiProvider = Provider<MangaParserApi>((ref) {
+  final config = ref.watch(appConfigProvider);
+  return MangaParserApi(
+    dio: ref.watch(mangaParserDioProvider),
+    baseUrl: config.mangaParserApiBaseUrl,
+  );
+});
+
+final chapterDownloadServiceProvider = Provider<ChapterDownloadService>((ref) {
+  return ChapterDownloadService(
+    api: ref.watch(mangaParserApiProvider),
+    storage: ref.watch(chapterStorageProvider),
+  );
 });
