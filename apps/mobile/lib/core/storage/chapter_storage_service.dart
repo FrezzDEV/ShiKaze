@@ -32,6 +32,7 @@ class SavedChapter {
   const SavedChapter({
     required this.chapterKey,
     required this.title,
+    required this.downloadedAt,
     required this.files,
     required this.metadata,
     required this.location,
@@ -40,6 +41,7 @@ class SavedChapter {
 
   final String chapterKey;
   final String title;
+  final String downloadedAt;
   final List<String> files;
   final Map<String, dynamic> metadata;
   final String location;
@@ -299,6 +301,57 @@ class ChapterStorageService {
     }
   }
 
+  Future<List<SavedChapter>> listSavedChapters() async {
+    final results = <SavedChapter>[];
+    final customUri = await _activeCustomDirectoryUri();
+
+    if (customUri != null) {
+      final directories = await _saf.list(customUri);
+      for (final directory in directories.where((entry) => entry.isDir)) {
+        try {
+          final manifestFile = await _saf.child(
+            directory.uri,
+            ['chapter.json'],
+          );
+          if (manifestFile == null) continue;
+          final bytes = await _saf.readFileBytes(manifestFile.uri);
+          final saved = _parseSavedChapter(
+            directory.name,
+            utf8.decode(bytes),
+            directory.uri,
+            true,
+          );
+          if (saved != null) results.add(saved);
+        } on Object {
+          // Ignore an incomplete folder; it is not a completed download.
+        }
+      }
+    } else {
+      final root = await _defaultDownloadsDirectory();
+      await for (final entity in root.list(followLinks: false)) {
+        if (entity is! Directory) continue;
+        try {
+          final manifest = File(
+            '${entity.path}${Platform.pathSeparator}chapter.json',
+          );
+          if (!await manifest.exists()) continue;
+          final saved = _parseSavedChapter(
+            entity.path.split(Platform.pathSeparator).last,
+            await manifest.readAsString(),
+            entity.path,
+            false,
+          );
+          if (saved != null) results.add(saved);
+        } on Object {
+          // Ignore an incomplete folder; it is not a completed download.
+        }
+      }
+    }
+
+    results.sort((a, b) => b.downloadedAt.compareTo(a.downloadedAt));
+    return results;
+  }
+
   Future<bool> hasSavedChapter(String chapterKey) async {
     return (await loadSavedChapter(chapterKey)) != null;
   }
@@ -338,6 +391,7 @@ class ChapterStorageService {
     return SavedChapter(
       chapterKey: chapterKey,
       title: json['title']?.toString() ?? '',
+      downloadedAt: json['downloadedAt']?.toString() ?? '',
       files: files,
       metadata: metadata,
       location: location,
