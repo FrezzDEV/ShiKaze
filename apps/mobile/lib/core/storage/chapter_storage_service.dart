@@ -191,7 +191,10 @@ class ChapterStorageService {
   String _safeSegment(String value) {
     final safe = value.trim().replaceAll(RegExp(r'[^A-Za-z0-9._-]'), '_');
     final normalized = safe.replaceAll(RegExp(r'\.{2,}'), '_');
-    return normalized.isEmpty ? 'chapter' : normalized.substring(
+    if (normalized.isEmpty || normalized == '.' || normalized == '..') {
+      return 'chapter';
+    }
+    return normalized.substring(
       0,
       normalized.length > 80 ? 80 : normalized.length,
     );
