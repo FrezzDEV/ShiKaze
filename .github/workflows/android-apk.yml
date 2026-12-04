@@ -32,10 +32,10 @@ jobs:
       - name: Generate Android platform
         working-directory: apps/mobile
         run: |
-          flutter create \\
-            --platforms=android \\
-            --project-name=wqt \\
-            --org=com.shikaze \\
+          flutter create \
+            --platforms=android \
+            --project-name=wqt \
+            --org=com.shikaze \
             .
 
       - name: Set Android launcher name
