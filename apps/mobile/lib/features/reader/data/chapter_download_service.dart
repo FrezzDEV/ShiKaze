@@ -81,28 +81,18 @@ class ChapterDownloadService {
     return _storage.loadSavedChapter(chapterKey(manga, chapter));
   }
 
-  Future<Stream<ChapterPageFile>> _downloadPages({
+  Stream<ChapterPageFile> _downloadPages({
     required String source,
     required List<String> urls,
-  }) async {
-    return Stream<ChapterPageFile>.multi((controller) async {
-      try {
-        for (final url in urls) {
-          final page = await _api.fetchPage(source: source, pageUrl: url);
-          controller.add(
-            ChapterPageFile(
-              bytes: page.bytes,
-              extension: page.extension,
-              mimeType: page.mimeType,
-            ),
-          );
-        }
-        controller.close();
-      } on Object catch (error, stackTrace) {
-        controller.addError(error, stackTrace);
-        controller.close();
-      }
-    });
+  }) async* {
+    for (final url in urls) {
+      final page = await _api.fetchPage(source: source, pageUrl: url);
+      yield ChapterPageFile(
+        bytes: page.bytes,
+        extension: page.extension,
+        mimeType: page.mimeType,
+      );
+    }
   }
 }
 
