@@ -36,9 +36,18 @@ class ReaderProgressStore {
     required String mode,
   }) async {
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setInt(_key(scope, 'chapterIndex'), chapterIndex);
-    await prefs.setDouble(_key(scope, 'scrollOffset'), scrollOffset);
-    await prefs.setDouble(_key(scope, 'progress'), progress.clamp(0.0, 1.0).toDouble());
-    await prefs.setString(_key(scope, 'mode'), mode);
+    final normalizedProgress = progress.clamp(0.0, 1.0).toDouble();
+
+    Future<void> writeScope(String targetScope) async {
+      await prefs.setInt(_key(targetScope, 'chapterIndex'), chapterIndex);
+      await prefs.setDouble(_key(targetScope, 'scrollOffset'), scrollOffset);
+      await prefs.setDouble(_key(targetScope, 'progress'), normalizedProgress);
+      await prefs.setString(_key(targetScope, 'mode'), mode);
+    }
+
+    await writeScope(scope);
+    // Keep the Home "Continue reading" summary synchronized with the
+    // last-opened manga while preserving an independent position per manga.
+    if (scope != 'global') await writeScope('global');
   }
 }
