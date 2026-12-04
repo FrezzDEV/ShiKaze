@@ -38,10 +38,10 @@ jobs:
       - name: Generate Android platform
         working-directory: ${{ env.FLUTTER_DIR }}
         run: |
-          flutter create \\
-            --platforms=android \\
-            --project-name=wqt \\
-            --org=com.shikaze \\
+          flutter create \
+            --platforms=android \
+            --project-name=wqt \
+            --org=com.shikaze \
             .
 
       - name: Set Android launcher name
@@ -104,7 +104,7 @@ jobs:
       - name: Rename APK
         shell: bash
         run: |
-          cp "${{ env.FLUTTER_DIR }}/build/app/outputs/flutter-apk/app-release.apk" \\
+          cp "${{ env.FLUTTER_DIR }}/build/app/outputs/flutter-apk/app-release.apk" \
             "ShiKaze-${{ steps.release.outputs.tag }}.apk"
 
       - name: Create or update GitHub Release
@@ -116,9 +116,9 @@ jobs:
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" "$APK" --clobber
           else
-            gh release create "$TAG" "$APK" \\
-              --target "${GITHUB_SHA}" \\
-              --title "ShiKaze $TAG" \\
+            gh release create "$TAG" "$APK" \
+              --target "${GITHUB_SHA}" \
+              --title "ShiKaze $TAG" \
               --generate-notes
           fi
 
