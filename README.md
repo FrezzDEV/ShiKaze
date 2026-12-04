@@ -1,6 +1,22 @@
 # ShiKaze
 
-Foundation for a manga reader built as a small-team modular monolith.
+Flutter manga reader with a modular API and mobile application.
+
+## Android application identity
+
+- Launcher name: `ShiKaze`
+- Android application ID: `com.shikaze.wqt`
+- The Dart package name in `pubspec.yaml` remains `shikaze`; it is an internal identifier and is not shown on the Android home screen.
+
+## Chapter storage
+
+By default, chapter files are stored in the app-specific external files directory:
+
+`/storage/emulated/0/Android/data/com.shikaze.wqt/files/downloads`
+
+The user can select another directory from **Profile → Downloads → Choose folder**. Android's Storage Access Framework grants persistent access to the selected folder; no broad storage permission is requested.
+
+Each saved chapter is stored in its own directory with page images and a `chapter.json` manifest. The storage service is ready to receive chapter page bytes from the parser/API; the reader's real chapter-download flow is a separate integration step.
 
 ## Repository layout
 
@@ -10,7 +26,7 @@ apps/
   api/         TypeScript API + ingestion scheduler
 supabase/
   migrations/  PostgreSQL schema and RLS
- docs/
+docs/
   architecture.md
 ```
 
@@ -24,14 +40,5 @@ supabase/
 6. All user-owned data is protected with RLS.
 7. Database changes are migrations, not manual production edits.
 8. New infrastructure is added only when measured load requires it.
-
-## First milestone
-
-- one Render Web Service
-- Supabase Postgres/Auth/Storage
-- one source adapter
-- manga catalog + chapter list + reader contract
-- reading progress + bookmarks + history
-- lightweight DB-backed jobs and an in-process scheduler
 
 See `docs/architecture.md` for the detailed decisions.
