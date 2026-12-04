@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/storage/reader_progress_store.dart';
 import '../../../core/ui/shikaze_components.dart';
 
 enum ReaderMode { web, swipe }
@@ -16,22 +19,71 @@ class ReaderScreen extends StatefulWidget {
 class _ReaderScreenState extends State<ReaderScreen> {
   static const int _firstChapter = 268;
   static const int _chapterCount = 24;
+  static const double _estimatedChapterHeight = 1270;
 
   ReaderMode _mode = ReaderMode.web;
   int _chapterIndex = _chapterCount - 1;
   bool _controlsVisible = true;
   bool _menuVisible = false;
-  late final PageController _pageController = PageController(initialPage: _chapterIndex);
+  bool _restored = false;
+  double _progress = 0;
+  Timer? _saveDebounce;
+
+  late final ScrollController _webScrollController;
+  late final PageController _pageController;
+  final Map<int, ScrollController> _swipeScrollControllers = {};
 
   @override
   void initState() {
     super.initState();
+    _webScrollController = ScrollController()..addListener(_onWebScroll);
+    _pageController = PageController(initialPage: _chapterIndex);
     _setSystemUi();
+    _restoreProgress();
+  }
+
+  Future<void> _restoreProgress() async {
+    final saved = await ReaderProgressStore.load();
+    if (!mounted) return;
+
+    final index = saved.chapterIndex.clamp(0, _chapterCount - 1);
+    setState(() {
+      _chapterIndex = index;
+      _mode = saved.mode == 'swipe' ? ReaderMode.swipe : ReaderMode.web;
+      _progress = saved.progress;
+      _restored = true;
+    });
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      if (_mode == ReaderMode.web && _webScrollController.hasClients) {
+        final max = _webScrollController.position.maxScrollExtent;
+        _webScrollController.jumpTo(saved.scrollOffset.clamp(0.0, max));
+        _updateWebProgress();
+      } else if (_mode == ReaderMode.swipe && _pageController.hasClients) {
+        _pageController.jumpToPage(index);
+        final controller = _controllerForChapter(index, initialOffset: saved.scrollOffset);
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (controller.hasClients) {
+            controller.jumpTo(saved.scrollOffset.clamp(0.0, controller.position.maxScrollExtent));
+            _updateSwipeProgress(controller);
+          }
+        });
+      }
+    });
   }
 
   @override
   void dispose() {
+    _saveDebounce?.cancel();
+    _saveProgress();
+    _webScrollController
+      ..removeListener(_onWebScroll)
+      ..dispose();
     _pageController.dispose();
+    for (final controller in _swipeScrollControllers.values) {
+      controller.dispose();
+    }
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
     super.dispose();
   }
@@ -57,12 +109,85 @@ class _ReaderScreenState extends State<ReaderScreen> {
       _controlsVisible = true;
     });
     _setSystemUi();
+    _scheduleSave();
   }
 
   int get _chapterNumber => _firstChapter + _chapterIndex;
 
+  ScrollController _controllerForChapter(int index, {double initialOffset = 0}) {
+    return _swipeScrollControllers.putIfAbsent(
+      index,
+      () => ScrollController(initialScrollOffset: initialOffset)
+        ..addListener(() {
+          if (_mode == ReaderMode.swipe && index == _chapterIndex) {
+            _updateSwipeProgress(_swipeScrollControllers[index]!);
+          }
+        }),
+    );
+  }
+
+  void _onWebScroll() {
+    if (!_webScrollController.hasClients) return;
+    _updateWebProgress();
+  }
+
+  void _updateWebProgress() {
+    if (!_webScrollController.hasClients) return;
+    final position = _webScrollController.position;
+    final offset = position.pixels;
+    final max = position.maxScrollExtent;
+    final nextProgress = max <= 0 ? 0.0 : (offset / max).clamp(0.0, 1.0);
+    final nextChapter = (offset / _estimatedChapterHeight).floor().clamp(0, _chapterCount - 1);
+    if (mounted && (nextProgress - _progress).abs() > 0.002) {
+      setState(() {
+        _progress = nextProgress;
+        _chapterIndex = nextChapter;
+      });
+    } else {
+      _chapterIndex = nextChapter;
+    }
+    _scheduleSave();
+  }
+
+  void _updateSwipeProgress(ScrollController controller) {
+    if (!controller.hasClients) return;
+    final max = controller.position.maxScrollExtent;
+    final withinChapter = max <= 0 ? 0.0 : (controller.offset / max).clamp(0.0, 1.0);
+    final overall = ((_chapterIndex + withinChapter) / _chapterCount).clamp(0.0, 1.0);
+    if (mounted) setState(() => _progress = overall);
+    _scheduleSave();
+  }
+
+  void _scheduleSave() {
+    if (!_restored) return;
+    _saveDebounce?.cancel();
+    _saveDebounce = Timer(const Duration(milliseconds: 450), _saveProgress);
+  }
+
+  Future<void> _saveProgress() async {
+    if (!_restored) return;
+    final offset = _mode == ReaderMode.web
+        ? (_webScrollController.hasClients ? _webScrollController.offset : 0.0)
+        : (_swipeScrollControllers[_chapterIndex]?.hasClients == true
+            ? _swipeScrollControllers[_chapterIndex]!.offset
+            : 0.0);
+    await ReaderProgressStore.save(
+      chapterIndex: _chapterIndex,
+      scrollOffset: offset,
+      progress: _progress,
+      mode: _mode.name,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    if (!_restored) {
+      return const Scaffold(
+        backgroundColor: Color(0xFF171717),
+        body: Center(child: CircularProgressIndicator(color: Colors.white70)),
+      );
+    }
+
     return Scaffold(
       backgroundColor: const Color(0xFF171717),
       body: GestureDetector(
@@ -87,7 +212,10 @@ class _ReaderScreenState extends State<ReaderScreen> {
                       RoundIconButton(
                         icon: Icons.arrow_back_ios_new_rounded,
                         dark: true,
-                        onTap: () => context.pop(),
+                        onTap: () {
+                          _saveProgress();
+                          context.pop();
+                        },
                       ),
                       const Spacer(),
                       RoundIconButton(
@@ -150,6 +278,19 @@ class _ReaderScreenState extends State<ReaderScreen> {
                   ),
                 ),
               ),
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 0,
+              child: IgnorePointer(
+                child: LinearProgressIndicator(
+                  value: _progress,
+                  minHeight: 2,
+                  backgroundColor: const Color(0x553FFFFFF),
+                  valueColor: const AlwaysStoppedAnimation(Color(0xFFECEAE5)),
+                ),
+              ),
+            ),
           ],
         ),
       ),
@@ -158,6 +299,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
 
   Widget _buildWebMode() {
     return ListView.builder(
+      controller: _webScrollController,
       padding: const EdgeInsets.only(top: 0, bottom: 20),
       itemCount: _chapterCount,
       itemBuilder: (context, index) {
@@ -171,10 +313,17 @@ class _ReaderScreenState extends State<ReaderScreen> {
     return PageView.builder(
       controller: _pageController,
       itemCount: _chapterCount,
-      onPageChanged: (index) => setState(() => _chapterIndex = index),
-      itemBuilder: (context, index) => SingleChildScrollView(
-        child: _ChapterPages(chapter: _firstChapter + index),
-      ),
+      onPageChanged: (index) {
+        setState(() => _chapterIndex = index);
+        _scheduleSave();
+      },
+      itemBuilder: (context, index) {
+        final controller = _controllerForChapter(index);
+        return SingleChildScrollView(
+          controller: controller,
+          child: _ChapterPages(chapter: _firstChapter + index),
+        );
+      },
     );
   }
 
