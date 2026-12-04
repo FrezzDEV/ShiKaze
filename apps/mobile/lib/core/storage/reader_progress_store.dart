@@ -2,7 +2,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 class ReaderProgress {
   const ReaderProgress({
-    this.chapterIndex = 23,
+    this.chapterIndex = 0,
     this.scrollOffset = 0,
     this.progress = 0,
     this.mode = 'web',
@@ -23,7 +23,7 @@ class ReaderProgressStore {
   static Future<ReaderProgress> load() async {
     final prefs = await SharedPreferences.getInstance();
     return ReaderProgress(
-      chapterIndex: prefs.getInt(_chapterKey) ?? 23,
+      chapterIndex: prefs.getInt(_chapterKey) ?? 0,
       scrollOffset: prefs.getDouble(_offsetKey) ?? 0,
       progress: prefs.getDouble(_progressKey) ?? 0,
       mode: prefs.getString(_modeKey) ?? 'web',
