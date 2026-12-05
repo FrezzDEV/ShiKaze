@@ -34,6 +34,10 @@ The app calls these backend endpoints:
 
 Search results retain the source and manga IDs. The details screen requests the chapter list, and the reader requests the actual page URLs. Page images are loaded through the backend image proxy so source-specific referer and user-agent handling remains on the server.
 
+## Авторский перевод для изучения английского
+
+В планах — командный авторский перевод глав с элементами изучения английского языка. Редакционная команда адаптирует текст на русский и намеренно оставляет в отдельных репликах подходящие английские слова или короткие выражения. Такие вставки должны быть заметно выделены и помогать читателю запоминать лексику в контексте; по нажатию на слово можно будет показывать перевод или пояснение. Подбор слов и проверка контекста остаются за командой переводчиков.
+
 ## Chapter downloads and storage
 
 The download button in the reader requests the chapter's page URLs, then fetches and saves images sequentially. A complete `chapter.json` manifest is written after every page has been stored; incomplete chapter folders are removed after a failed download.
