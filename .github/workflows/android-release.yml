@@ -1,0 +1,130 @@
+name: Android Release
+
+on:
+  push:
+    tags:
+      - 'v*.*.*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag (for example v0.1.0)'
+        required: true
+        default: 'v0.1.0'
+
+env:
+  FLUTTER_DIR: apps/mobile
+
+permissions:
+  contents: write
+
+jobs:
+  build-release:
+    name: Build Android APK
+    runs-on: ubuntu-latest
+    env:
+      MANGA_PARSER_API_BASE_URL: ${{ vars.MANGA_PARSER_API_BASE_URL || 'https://api-shikaze.onrender.com' }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+          pub-cache: true
+
+      - name: Generate Android platform
+        working-directory: ${{ env.FLUTTER_DIR }}
+        run: |
+          flutter create \
+            --platforms=android \
+            --project-name=wqt \
+            --org=com.shikaze \
+            .
+
+      - name: Set Android launcher name
+        working-directory: ${{ env.FLUTTER_DIR }}
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+
+          manifest = Path("android/app/src/main/AndroidManifest.xml")
+          content = manifest.read_text()
+          content, replacements = re.subn(
+              r'android:label="[^"]+"',
+              'android:label="ShiKaze"',
+              content,
+              count=1,
+          )
+          if replacements != 1:
+              raise SystemExit("Could not set Android application label")
+          manifest.write_text(content)
+          PY
+
+      - name: Validate manga parser backend URL
+        run: |
+          if [ -z "$MANGA_PARSER_API_BASE_URL" ]; then
+            echo "::error::MANGA_PARSER_API_BASE_URL is empty."
+            exit 1
+          fi
+          case "$MANGA_PARSER_API_BASE_URL" in
+            http://*|https://*) ;;
+            *) echo "::error::MANGA_PARSER_API_BASE_URL must start with http:// or https://"; exit 1 ;;
+          esac
+
+      - name: Install dependencies
+        working-directory: ${{ env.FLUTTER_DIR }}
+        run: flutter pub get
+
+      - name: Analyze
+        working-directory: ${{ env.FLUTTER_DIR }}
+        run: flutter analyze
+
+      - name: Test
+        working-directory: ${{ env.FLUTTER_DIR }}
+        run: flutter test
+
+      - name: Build release APK
+        working-directory: ${{ env.FLUTTER_DIR }}
+        run: flutter build apk --release --dart-define=MANGA_PARSER_API_BASE_URL="$MANGA_PARSER_API_BASE_URL"
+
+      - name: Resolve release tag
+        id: release
+        shell: bash
+        run: |
+          if [[ "${GITHUB_EVENT_NAME}" == "workflow_dispatch" ]]; then
+            echo "tag=${{ inputs.tag }}" >> "$GITHUB_OUTPUT"
+          else
+            echo "tag=${GITHUB_REF_NAME}" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Rename APK
+        shell: bash
+        run: |
+          cp "${{ env.FLUTTER_DIR }}/build/app/outputs/flutter-apk/app-release.apk" \
+            "ShiKaze-${{ steps.release.outputs.tag }}.apk"
+
+      - name: Create or update GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.release.outputs.tag }}
+          APK: ShiKaze-${{ steps.release.outputs.tag }}.apk
+        run: |
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$APK" --clobber
+          else
+            gh release create "$TAG" "$APK" \
+              --target "${GITHUB_SHA}" \
+              --title "ShiKaze $TAG" \
+              --generate-notes
+          fi
+
+      - name: Upload workflow artifact
+        uses: actions/upload-artifact@v5
+        with:
+          name: shikaze-${{ steps.release.outputs.tag }}-apk
+          path: ShiKaze-${{ steps.release.outputs.tag }}.apk
+          if-no-files-found: error
