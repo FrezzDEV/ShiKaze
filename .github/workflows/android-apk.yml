@@ -89,10 +89,36 @@ jobs:
         working-directory: apps/mobile
         run: flutter build apk --release --dart-define=MANGA_PARSER_API_BASE_URL="$MANGA_PARSER_API_BASE_URL"
 
-      - name: Upload APK artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: ShiKaze-android-${{ github.run_number }}
-          path: apps/mobile/build/app/outputs/flutter-apk/app-release.apk
-          if-no-files-found: error
-          retention-days: 30
+      - name: Publish standalone APK
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          APK_SOURCE="apps/mobile/build/app/outputs/flutter-apk/app-release.apk"
+          APK_TEMP="$(mktemp --suffix=.apk)"
+          cp "$APK_SOURCE" "$APK_TEMP"
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          if git ls-remote --exit-code --heads origin downloads >/dev/null 2>&1; then
+            git fetch origin downloads
+            git checkout -B downloads FETCH_HEAD
+            git rm -rf . >/dev/null 2>&1 || true
+          else
+            git checkout --orphan downloads
+          fi
+
+          git clean -fdx
+          cp "$APK_TEMP" ShiKaze.apk
+          cat > README.md <<'EOF'
+          # ShiKaze Android
+
+          Direct APK download: [ShiKaze.apk](https://github.com/FrezzDEV/ShiKaze/raw/refs/heads/downloads/ShiKaze.apk)
+
+          This branch contains the latest standalone Android APK build.
+          EOF
+
+          git add ShiKaze.apk README.md
+          git commit -m "Publish ShiKaze Android #${GITHUB_RUN_NUMBER}"
+          git push --force origin HEAD:downloads
