@@ -43,9 +43,17 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     final query = _controller.text.trim();
     if (query.length < 2) return;
     setState(() {
-      _searchFuture = ref.read(mangaParserApiProvider).search(
+      _searchFuture = ref
+          .read(mangaParserApiProvider)
+          .search(
             source: _source,
             query: query,
+          )
+          .timeout(
+            const Duration(seconds: 30),
+            onTimeout: () => throw TimeoutException(
+              'Сервер поиска не ответил за 30 секунд. Проверь подключение и повтори попытку.',
+            ),
           );
     });
   }
