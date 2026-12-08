@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../app/providers/app_providers.dart';
+import '../../../core/ui/loading_with_hint.dart';
 import '../../manga/domain/entities/parser_manga.dart';
 import '../../reader/domain/reader_route_args.dart';
 
@@ -150,9 +151,7 @@ class _MangaDetailScreenState extends ConsumerState<MangaDetailScreen> {
                 future: _chaptersFuture,
                 builder: (context, snapshot) {
                   if (snapshot.connectionState != ConnectionState.done) {
-                    return const Center(
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    );
+                    return const LoadingWithHint();
                   }
                   if (snapshot.hasError) {
                     return _message(

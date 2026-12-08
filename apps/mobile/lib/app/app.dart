@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'providers/app_providers.dart';
 import 'router/app_router.dart';
 
 class ShiKazeApp extends ConsumerWidget {
@@ -9,6 +10,8 @@ class ShiKazeApp extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final router = ref.watch(appRouterProvider);
+    // Wake the parser backend in the background while the home screen opens.
+    ref.read(serverWarmupProvider);
 
     return MaterialApp.router(
       title: 'ShiKaze',

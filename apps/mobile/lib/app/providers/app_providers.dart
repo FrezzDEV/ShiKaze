@@ -34,7 +34,8 @@ final mangaParserDioProvider = Provider<Dio>((ref) {
   return Dio(
     BaseOptions(
       connectTimeout: const Duration(seconds: 20),
-      receiveTimeout: const Duration(seconds: 45),
+      // A free-tier backend that went to sleep needs up to ~1 minute to wake.
+      receiveTimeout: const Duration(seconds: 90),
       sendTimeout: const Duration(seconds: 45),
     ),
   );
@@ -53,4 +54,10 @@ final chapterDownloadServiceProvider = Provider<ChapterDownloadService>((ref) {
     api: ref.watch(mangaParserApiProvider),
     storage: ref.watch(chapterStorageProvider),
   );
+});
+
+/// Pings the parser backend once at startup so a sleeping free-tier host wakes
+/// up while the user is still looking at the home screen.
+final serverWarmupProvider = FutureProvider<void>((ref) {
+  return ref.watch(mangaParserApiProvider).warmUp();
 });

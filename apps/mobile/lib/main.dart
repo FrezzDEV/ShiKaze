@@ -19,7 +19,14 @@ Future<void> main() async {
   }
 
   runZonedGuarded(
-    () => runApp(const ProviderScope(child: ShiKazeApp())),
+    () => runApp(
+      ProviderScope(
+        // Riverpod 3 retries a failing provider up to 10 times with backoff
+        // (about 40 s in total) before it reports the error. Show errors right away.
+        retry: (retryCount, error) => null,
+        child: const ShiKazeApp(),
+      ),
+    ),
     (Object error, StackTrace stack) {
       debugPrint('$error\n$stack');
     },

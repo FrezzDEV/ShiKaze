@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../app/providers/app_providers.dart';
+import '../../../core/ui/loading_with_hint.dart';
 import '../../../core/ui/shikaze_components.dart';
 import '../../manga/domain/entities/parser_manga.dart';
 
@@ -50,9 +51,9 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
             query: query,
           )
           .timeout(
-            const Duration(seconds: 30),
+            const Duration(seconds: 95),
             onTimeout: () => throw TimeoutException(
-              'Сервер поиска не ответил за 30 секунд. Проверь подключение и повтори попытку.',
+              'Сервер не ответил вовремя. Проверь подключение и повтори попытку.',
             ),
           );
     });
@@ -315,9 +316,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                       future: _searchFuture,
                       builder: (context, snapshot) {
                         if (snapshot.connectionState != ConnectionState.done) {
-                          return const Center(
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          );
+                          return const LoadingWithHint();
                         }
                         if (snapshot.hasError) {
                           return EmptyState(

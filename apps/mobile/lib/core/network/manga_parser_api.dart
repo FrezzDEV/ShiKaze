@@ -43,6 +43,21 @@ class MangaParserApi {
     return _baseUri!.resolve(path).toString();
   }
 
+  /// Wakes a sleeping free-tier backend. Best effort: errors are ignored,
+  /// real requests report their own failures.
+  Future<void> warmUp() async {
+    final baseUri = _baseUri;
+    if (baseUri == null) return;
+    try {
+      await _dio.getUri<Object?>(
+        baseUri.resolve('/api/health'),
+        options: Options(receiveTimeout: const Duration(seconds: 90)),
+      );
+    } on Object {
+      return;
+    }
+  }
+
   Future<List<ParserManga>> search({
     required String source,
     required String query,
@@ -198,7 +213,8 @@ class MangaParserApi {
         requestUri,
         options: Options(
           responseType: ResponseType.json,
-          receiveTimeout: const Duration(seconds: 45),
+          // Covers a free-tier backend that has to wake up first (~1 minute).
+          receiveTimeout: const Duration(seconds: 90),
         ),
       );
       final data = response.data;

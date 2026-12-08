@@ -32,6 +32,10 @@ The app calls these backend endpoints:
 - `GET /api/pages?source=...&mangaId=...&chapterId=...`
 - `GET /api/image?source=...&url=...`
 
+On a free Render plan the backend goes to sleep after 15 minutes without traffic and needs up to a minute to wake. The app pings `GET /api/health` at startup to wake it early, waits up to 90 seconds for responses, and shows a hint if a load takes longer than a few seconds.
+
+The *Popular* list on the home screen is served by a separate catalog backend configured with `--dart-define=API_BASE_URL=https://...`. When it is not set, the section shows an empty state instead of loading.
+
 Search results retain the source and manga IDs. The details screen requests the chapter list, and the reader requests the actual page URLs. Page images are loaded through the backend image proxy so source-specific referer and user-agent handling remains on the server.
 
 ## Авторский перевод для изучения английского

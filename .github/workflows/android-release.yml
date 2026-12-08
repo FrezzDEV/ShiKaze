@@ -64,6 +64,28 @@ jobs:
           manifest.write_text(content)
           PY
 
+      - name: Ensure INTERNET permission
+        working-directory: ${{ env.FLUTTER_DIR }}
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+
+          manifest = Path("android/app/src/main/AndroidManifest.xml")
+          content = manifest.read_text()
+          if "android.permission.INTERNET" not in content:
+              permission = '<uses-permission android:name="android.permission.INTERNET" />'
+              content, replacements = re.subn(
+                  r"(<manifest[^>]*>)",
+                  lambda match: match.group(1) + "\n    " + permission,
+                  content,
+                  count=1,
+              )
+              if replacements != 1:
+                  raise SystemExit("Could not add INTERNET permission")
+              manifest.write_text(content)
+          PY
+
       - name: Validate manga parser backend URL
         run: |
           if [ -z "$MANGA_PARSER_API_BASE_URL" ]; then
